@@ -1,0 +1,29 @@
+name: Bug report
+description: Report a reproducible problem with the atlas.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Describe the problem and the result you expected.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Open the periodic table…"
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      placeholder: "Example: Firefox 136 on macOS"
+  - type: textarea
+    id: media
+    attributes:
+      label: Screenshot or short recording
+      description: Attach an image or GIF if it helps explain the issue.

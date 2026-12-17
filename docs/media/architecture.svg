@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 460" role="img" aria-labelledby="title description">
+  <title id="title">How the historical source becomes an interactive atlas</title>
+  <desc id="description">Four connected stages: archival source plates, structured records, source-derived stepped-wave visualization, and linked 3D views with cross-sections.</desc>
+  <defs>
+    <linearGradient id="bg" x2="0" y2="1">
+      <stop stop-color="#100c09"/>
+      <stop offset="1" stop-color="#050507"/>
+    </linearGradient>
+    <linearGradient id="wave" x1="0" x2="1">
+      <stop stop-color="#ff8c1a"/>
+      <stop offset=".5" stop-color="#ffe7c2"/>
+      <stop offset="1" stop-color="#00e5ff"/>
+    </linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="5" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="1200" height="460" rx="18" fill="url(#bg)"/>
+  <g fill="none" stroke="#ff8c1a" stroke-opacity=".28">
+    <path d="M24 76h1152M24 388h1152"/>
+    <path d="M24 82v300M1176 82v300"/>
+  </g>
+  <text x="54" y="51" fill="#ffb463" font-family="monospace" font-size="14" letter-spacing="3">SOURCE → MODEL → EXPLORATION</text>
+  <text x="54" y="426" fill="#9f8b74" font-family="monospace" font-size="12">HISTORICAL INTERPRETATION · NOT A CLAIM OF MODERN SCIENTIFIC CONSENSUS</text>
+
+  <g font-family="monospace" text-anchor="middle">
+    <g transform="translate(82 128)">
+      <rect width="220" height="214" rx="12" fill="#11100f" stroke="#a68256" stroke-opacity=".6"/>
+      <circle cx="110" cy="70" r="37" fill="#22180f" stroke="#ff8c1a" stroke-width="2"/>
+      <circle cx="110" cy="70" r="24" fill="none" stroke="#ffb463" stroke-opacity=".72"/>
+      <circle cx="110" cy="70" r="11" fill="none" stroke="#ffe7c2" stroke-opacity=".7"/>
+      <path d="M80 70h60M110 40v60" stroke="#00e5ff" stroke-opacity=".7"/>
+      <text x="110" y="139" fill="#ffe7c2" font-size="15">ARCHIVAL SOURCES</text>
+      <text x="110" y="164" fill="#b9a68c" font-size="12">Scans &amp; captions</text>
+      <text x="110" y="187" fill="#a68256" font-size="11">Provenance kept separate</text>
+    </g>
+    <g transform="translate(366 128)">
+      <rect width="220" height="214" rx="12" fill="#11100f" stroke="#a68256" stroke-opacity=".6"/>
+      <g fill="#ff8c1a">
+        <circle cx="81" cy="59" r="5"/><circle cx="110" cy="45" r="5"/><circle cx="139" cy="59" r="5"/>
+        <circle cx="81" cy="83" r="5"/><circle cx="110" cy="97" r="5"/><circle cx="139" cy="83" r="5"/>
+      </g>
+      <path d="M81 59L110 45l29 14v24l-29 14-29-14z" fill="none" stroke="#00e5ff" stroke-opacity=".6"/>
+      <text x="110" y="139" fill="#ffe7c2" font-size="15">125 SOURCE RECORDS</text>
+      <text x="110" y="164" fill="#b9a68c" font-size="12">Searchable &amp; selectable</text>
+      <text x="110" y="187" fill="#a68256" font-size="11">121 printed · 125 supplied</text>
+    </g>
+    <g transform="translate(650 128)">
+      <rect width="220" height="214" rx="12" fill="#11100f" stroke="#a68256" stroke-opacity=".6"/>
+      <path d="M42 99c32-4 23-49 62-51s29 53 73 43" fill="none" stroke="url(#wave)" stroke-width="3" filter="url(#glow)"/>
+      <path d="M42 107h25v-18h25V70h25V52h26V72h25V91h31V107h-31v14h-25v18h-26v17h-25v-17H67v-12H42z" fill="none" stroke="#ff8c1a" stroke-opacity=".72"/>
+      <text x="110" y="173" fill="#ffe7c2" font-size="15">STEPPED-WAVE VIEW</text>
+      <text x="110" y="197" fill="#b9a68c" font-size="12">Source geometry preserved</text>
+    </g>
+    <g transform="translate(934 128)">
+      <rect width="220" height="214" rx="12" fill="#11100f" stroke="#a68256" stroke-opacity=".6"/>
+      <path d="M110 35v83M77 49l66 55M143 49l-66 55M63 76h94M71 98h78" fill="none" stroke="#00e5ff" stroke-opacity=".58"/>
+      <ellipse cx="110" cy="76" rx="48" ry="18" fill="none" stroke="#ff8c1a" stroke-width="2"/>
+      <ellipse cx="110" cy="76" rx="18" ry="48" fill="none" stroke="#ffe7c2" stroke-opacity=".7"/>
+      <circle cx="110" cy="76" r="6" fill="#ffb463"/>
+      <text x="110" y="139" fill="#ffe7c2" font-size="15">3D CROSS-SECTIONS</text>
+      <text x="110" y="164" fill="#b9a68c" font-size="12">Eight projections</text>
+      <text x="110" y="187" fill="#a68256" font-size="11">X · Y · Z clipping planes</text>
+    </g>
+  </g>
+  <g fill="none" stroke="url(#wave)" stroke-width="2" marker-end="url(#arrow)">
+    <path d="M310 235h44"/><path d="M594 235h44"/><path d="M878 235h44"/>
+  </g>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0l10 5-10 5" fill="#ffb463"/>
+    </marker>
+  </defs>
+</svg>

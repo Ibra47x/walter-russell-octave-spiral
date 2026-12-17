@@ -1,2 +1,106 @@
-# walter-russell-octave-spiral
-Interactive 3D exploration of Walter Russell’s historical octave model and periodic chart.
+<div align="center">
+  <img src="docs/media/spiral-overview.jpg" alt="The Walter Russell Octave Spiral interactive 3D atlas" width="100%" />
+  <h1>Walter Russell’s Octave Spiral</h1>
+  <p><strong>An interactive, source-aware exploration of a historical wave-octave model.</strong></p>
+  <p>Six 3D views · Eight camera projections · Ten octave layers · 125 searchable chart records</p>
+</div>
+
+> This project documents Walter Russell’s historical model. It does not present that model as modern scientific consensus or as a replacement for established chemistry and physics.
+
+## Explore the interface
+
+The 3D atlas connects the model’s visual language to its historical charts. Drag to orbit, use the view controls to inspect the model, and open the periodic table to explore the source-ordered records.
+
+![Short tour of the 3D model and interactive periodic table](docs/media/field-tour.gif)
+![Eight live camera projections of the same 3D octave model](docs/media/projection-tour.gif)
+
+| Interactive stepped-wave table | Interactive tone matrix |
+| --- | --- |
+| ![Searchable historical element records arranged on the source-derived stepped wave](docs/media/periodic-table.jpg) | ![Source records arranged in the interactive tone matrix](docs/media/tone-matrix.jpg) |
+
+![Live 3D cross-section controls for camera projection, plane axis, and depth](docs/media/cross-sections.png)
+
+The screenshots and animations show the app interface, not the archival plates. The historical scans are shown separately in the app’s plate gallery and are documented in [Asset credits and scope](ASSET-CREDITS.md).
+
+Mobile layout: ![Periodic-table controls at phone width](docs/media/mobile-table.png)
+
+## What you can do
+
+- Explore six 3D model views, ten octave layers, and eight camera projections.
+- Orbit, pan, zoom, isolate octaves, adjust visual layers, and inspect live X, Y, or Z clipping planes.
+- Search and filter all 125 source records, switch between the source-derived wave and matrix layouts, and inspect individual records.
+- Compare the interactive visualization with seven table-specific reference plates and five other archival plates.
+- Use keyboard navigation and reduced-motion preferences in the element table.
+- Inspect the supplied scans without redrawing their geometry.
+
+Audio tones are synthesized interface illustrations. They are not measurements or evidence of physical resonance.
+
+## Model and control guide
+
+| Area | Available views and controls |
+| --- | --- |
+| 3D models | Unified, ten-octave, clock-spring, gravity-foci, cube-field, and twin-vortex views |
+| Camera projections | Isometric, polar, equatorial, lens/inertia, diagonal, slice, core, and vortex |
+| Octave navigation | All layers or one of the ten individual octave layers |
+| Periodic table | Stepped wave, tone matrix, live cross-sections, and source-plate gallery |
+| Cross-sections | X, Y, or Z plane, adjustable depth, and plane visibility |
+| Accessibility | Searchable records, keyboard navigation, semantic controls, and reduced-motion support |
+
+![Diagram showing how archival sources, structured records, the stepped-wave view, and live 3D sections connect](docs/media/architecture.svg)
+
+## Run locally
+
+Requirements: Node.js 22.12 or newer and pnpm 10.26.1.
+
+```sh
+pnpm install
+pnpm dev
+```
+
+Open the local URL printed by Vite. To verify a release build:
+
+```sh
+pnpm typecheck
+pnpm test
+BASE_PATH=./ pnpm build
+pnpm preview
+```
+
+The static build is written to `dist/public`. There is no application database, sign-in, or user-data backend. The same source also runs in the Replit workspace with:
+
+```sh
+pnpm --filter @workspace/octave-spiral run dev
+```
+
+## How the chart is represented
+
+The nine-octave stepped-wave layout follows the supplied renderer’s geometry and source ordering. The element records live in `src/periodic-elements.json`; the table renderer and interactions are in `src/periodic-table.ts`.
+
+The source chart prints a total of **121 units**, while its supplied data contains **125 distinct records**. This project preserves all 125 records and calls out the discrepancy rather than removing or inventing records to force a match. The integrity tests check the record count, unique IDs, and local plate references; they do not validate Russell’s scientific claims.
+
+## Project map
+
+```text
+index.html                    3D scene, controls, historical plate metadata
+src/periodic-table.ts         Search, source-derived geometry, cross-sections
+src/periodic-elements.json    Structured historical chart records
+src/periodic-table.css        Periodic-table and responsive layout styles
+src/experience.css            Tailwind entry and site styles
+public/plates/                Separate archival and reference image files
+docs/media/                   README screenshots and animated interface tour
+tests/                        Source and asset integrity checks
+```
+
+## Sources, rights, and license
+
+The code license is MIT. It applies to the project’s original code and documentation only; it does **not** automatically license archival images or source-derived historical data. See [ASSET-CREDITS.md](ASSET-CREDITS.md) for the current inventory and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for software dependency notices.
+
+Historical claims and labels are attributed to the supplied chart material where known. Image source, publication, and permission records should be added as they are confirmed. The MIT license does not grant rights to third-party material.
+
+## Contributing
+
+Bug reports, source corrections, accessibility improvements, and reproducible geometry tests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before submitting changes. Please preserve the source chart’s geometry unless a change is explicitly presented as a separate interpretation.
+
+## Security and privacy
+
+This is a static visualization. It does not collect accounts or save visitor data. Read [SECURITY.md](SECURITY.md) to report a security issue.

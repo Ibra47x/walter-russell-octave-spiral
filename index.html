@@ -1,0 +1,2652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Explore Walter Russell’s historical wave-octave model, an interactive nine-octave table, and archival plates." />
+  <meta name="theme-color" content="#030305" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Walter Russell’s Wave-Octave Spiral" />
+  <meta property="og:description" content="An interactive 3D exploration of Walter Russell’s historical wave-octave model." />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Walter Russell’s Wave-Octave Spiral" />
+  <meta name="twitter:description" content="Explore a historical wave-octave model, a searchable periodic-table view, and archival charts." />
+  <title>Walter Russell’s Wave-Octave Spiral | Interactive 3D Atlas</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/src/experience.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-void: #030305;
+      --hud-bg: rgba(9, 7, 6, 0.72);
+      --hud-bg-strong: rgba(8, 6, 5, 0.88);
+      --nerv-amber: #ff8c1a;
+      --nerv-orange: #ff5e00;
+      --nerv-red: #ff2a2a;
+      --nerv-green: #22ff88;
+      --nerv-cyan: #00e5ff;
+      --nerv-ink: #ffe7c2;
+      --nerv-muted: #a68256;
+      --border-dim: rgba(255, 140, 26, 0.28);
+      --border-hot: rgba(255, 140, 26, 0.74);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 52% 48%, #120b07 0%, #060508 55%, #020203 100%);
+      color: var(--nerv-ink);
+      font-family: 'Inter', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    .condensed { font-family: 'Barlow Condensed', sans-serif; letter-spacing: 0.06em; }
+    .mono { font-family: 'Share Tech Mono', ui-monospace, monospace; }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      cursor: crosshair;
+      touch-action: none;
+      -ms-touch-action: none;
+    }
+    #canvas-container canvas {
+      touch-action: none;
+      -ms-touch-action: none;
+      display: block;
+    }
+    #canvas-container:active { cursor: grabbing; }
+
+    /* Subtle CRT Scanline + Tactical Vignette */
+    .crt-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+      background:
+        repeating-linear-gradient(
+          0deg,
+          rgba(255, 140, 26, 0.022) 0px,
+          rgba(255, 140, 26, 0.022) 1px,
+          transparent 1px,
+          transparent 3px
+        ),
+        radial-gradient(circle at 50% 50%, transparent 58%, rgba(0, 0, 0, 0.65) 100%);
+    }
+
+    /* Corner Targeting Brackets */
+    .hud-bracket {
+      position: fixed;
+      width: 24px;
+      height: 24px;
+      z-index: 12;
+      pointer-events: none;
+      border-color: rgba(255, 140, 26, 0.68);
+    }
+    .hb-tl { top: 8px; left: 8px; border-top: 2px solid; border-left: 2px solid; }
+    .hb-tr { top: 8px; right: 8px; border-top: 2px solid; border-right: 2px solid; }
+    .hb-bl { bottom: 8px; left: 8px; border-bottom: 2px solid; border-left: 2px solid; }
+    .hb-br { bottom: 8px; right: 8px; border-bottom: 2px solid; border-right: 2px solid; }
+
+    /* Evangelion / MAGI Chamfered Tactical Panels */
+    .nerv-panel {
+      background: var(--hud-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-dim);
+      box-shadow: 0 0 24px rgba(0, 0, 0, 0.72), inset 0 0 18px rgba(255, 120, 0, 0.04);
+      position: relative;
+    }
+    .nerv-panel-strong {
+      background: var(--hud-bg-strong);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(255, 140, 26, 0.44);
+      box-shadow: 0 14px 44px rgba(0, 0, 0, 0.84), inset 0 0 24px rgba(255, 120, 0, 0.06);
+    }
+
+    .chamfer { clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px)); }
+    .chamfer-sm { clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px)); }
+
+    .hazard-bar {
+      height: 4px;
+      background: repeating-linear-gradient(-45deg, var(--nerv-amber), var(--nerv-amber) 6px, #0a0806 6px, #0a0806 12px);
+      opacity: 0.8;
+    }
+
+    .tac-btn {
+      background: rgba(255, 140, 26, 0.05);
+      border: 1px solid rgba(255, 140, 26, 0.28);
+      color: var(--nerv-muted);
+      transition: all 0.14s ease;
+    }
+    .tac-btn:hover {
+      background: rgba(255, 140, 26, 0.16);
+      border-color: var(--nerv-amber);
+      color: #fff3df;
+      box-shadow: 0 0 12px rgba(255, 140, 26, 0.24);
+    }
+    .tac-btn.active {
+      background: var(--nerv-amber);
+      border-color: var(--nerv-amber);
+      color: #060403;
+      font-weight: 700;
+      box-shadow: 0 0 16px rgba(255, 140, 26, 0.5);
+    }
+    .tac-btn-cyan.active {
+      background: var(--nerv-cyan);
+      border-color: var(--nerv-cyan);
+      color: #03070a;
+      box-shadow: 0 0 16px rgba(0, 229, 255, 0.48);
+    }
+
+    .custom-scroll::-webkit-scrollbar { width: 4px; height: 4px; }
+    .custom-scroll::-webkit-scrollbar-track { background: rgba(255, 140, 26, 0.05); }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(255, 140, 26, 0.45); }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: var(--nerv-amber); }
+
+    input[type="range"].nerv-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 3px;
+      background: rgba(255, 140, 26, 0.26);
+      outline: none;
+    }
+    input[type="range"].nerv-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 10px;
+      height: 14px;
+      background: var(--nerv-amber);
+      border: 1px solid #050403;
+      box-shadow: 0 0 10px rgba(255, 140, 26, 0.82);
+      cursor: pointer;
+    }
+
+    input[type="checkbox"].nerv-check {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 13px;
+      height: 13px;
+      border: 1px solid rgba(255, 140, 26, 0.55);
+      background: rgba(0, 0, 0, 0.5);
+      cursor: pointer;
+      position: relative;
+    }
+    input[type="checkbox"].nerv-check:checked {
+      background: var(--nerv-amber);
+      border-color: var(--nerv-amber);
+      box-shadow: 0 0 8px rgba(255, 140, 26, 0.65);
+    }
+    input[type="checkbox"].nerv-check:checked::after {
+      content: "";
+      position: absolute;
+      inset: 2px;
+      background: #080503;
+      clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+    }
+
+    .spectrum-bar {
+      background: linear-gradient(90deg, #665544 0%, #ff2a2a 18%, #ff8c1a 35%, #ffffff 50%, #00e5ff 66%, #4466ff 84%, #665544 100%);
+    }
+
+    @keyframes blink-led { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0.25; } }
+    .led-blink { animation: blink-led 1.4s infinite; }
+
+    #encyclopedia-drawer { transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease; }
+    #encyclopedia-drawer.closed { transform: translateX(calc(100% + 28px)); opacity: 0; pointer-events: none; }
+
+    #left-panel { transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease; }
+    #left-panel.collapsed { transform: translateX(calc(-100% - 28px)); opacity: 0; pointer-events: none; }
+
+    #hover-tooltip { position: fixed; z-index: 40; pointer-events: none; opacity: 0; transform: translate(-50%, -130%); transition: opacity 0.12s ease; }
+    #hover-tooltip.visible { opacity: 1; }
+
+    #toast-msg { transition: opacity 0.2s ease, transform 0.2s ease; }
+    #toast-msg.hidden-toast { opacity: 0; transform: translate(-50%, 14px); pointer-events: none; }
+    #plate-lightbox.hidden { display: none; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+    .mobile-brand-label { display: none; }
+    @media (max-width: 639px) {
+      #brand-identity { display: none !important; }
+      #command-controls { gap: 4px !important; }
+      #command-controls > button { padding-left: 5px !important; padding-right: 5px !important; }
+      #command-controls #btn-toggle-drawer { padding-left: 7px !important; padding-right: 7px !important; }
+      #mobile-model-select {
+        width: clamp(112px, 34vw, 138px);
+        max-width: 38vw;
+        padding-left: 5px;
+        padding-right: 5px;
+        font-size: 9px;
+      }
+      .mobile-brand-label { display: block; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 3D HOLOGRAPHIC PROJECTION CHAMBER -->
+  <div id="canvas-container" role="img" aria-label="Interactive 3D visualization of Walter Russell’s wave-octave model"></div>
+  <noscript>
+    <div role="alert" style="position:fixed;inset:1rem;z-index:1000;padding:1rem;background:#090706;color:#ffe7c2;border:1px solid #ff8c1a;font:16px sans-serif">
+      This interactive visualization requires JavaScript and WebGL. Enable JavaScript in your browser to continue.
+    </div>
+  </noscript>
+  <div id="webgl-fallback" role="alert" class="hidden fixed inset-4 z-[100] nerv-panel-strong chamfer p-5 text-center">
+    <h2 class="condensed text-xl font-bold uppercase text-[#ff8c1a]">3D graphics unavailable</h2>
+    <p class="mt-2 text-sm text-[#ffe7c2]">This visualization needs a browser with WebGL enabled. Try updating your browser or enabling hardware acceleration.</p>
+  </div>
+
+  <!-- CRT SCANLINE & CORNER RETICLES -->
+  <div class="crt-overlay"></div>
+  <div class="hud-bracket hb-tl"></div>
+  <div class="hud-bracket hb-tr"></div>
+  <div class="hud-bracket hb-bl"></div>
+  <div class="hud-bracket hb-br"></div>
+
+  <!-- 3D RAYCAST TARGET LOCK TOOLTIP -->
+  <div id="hover-tooltip" class="nerv-panel-strong chamfer-sm px-3 py-2 max-w-[260px]">
+    <div class="flex items-center gap-1.5 text-[9px] mono text-[#22ff88] tracking-widest mb-0.5">
+      <span class="w-1.5 h-1.5 bg-[#22ff88] inline-block"></span> TARGET LOCK
+    </div>
+    <div id="tooltip-title" class="condensed text-[14px] font-bold uppercase text-[#ffe7c2] leading-tight"></div>
+    <div id="tooltip-sub" class="mono text-[10px] text-[#a68256] mt-0.5 leading-snug"></div>
+  </div>
+
+  <!-- TOP NERV / MAGI COMMAND BAR -->
+  <header id="main-command-bar" class="fixed top-3 left-3.5 right-3.5 z-20 flex items-center justify-between gap-2 pointer-events-none">
+    <!-- Left Command Identity -->
+    <div id="brand-identity" class="nerv-panel chamfer px-3.5 py-1.5 pointer-events-auto flex items-center gap-3 min-w-0">
+      <div class="flex flex-col leading-none">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 bg-[#ff2a2a] led-blink inline-block"></span>
+          <span class="mono text-[9.5px] text-[#ff8c1a] tracking-[0.18em]">MAGI-09 // 波動螺旋解析</span>
+        </div>
+        <h1 class="condensed text-[19px] sm:text-[22px] font-bold uppercase text-[#ffe7c2] leading-tight tracking-wider whitespace-nowrap">
+          WALTER RUSSELL <span class="text-[#ff8c1a]">OCTAVE SPIRAL</span>
+        </h1>
+      </div>
+      <div class="hidden 2xl:flex flex-col border-l border-[#ff8c1a]/30 pl-3 leading-tight max-w-[210px]">
+        <span class="mono text-[9px] text-[#22ff88]">STATUS: SYNC LOCKED</span>
+        <span id="active-mode-subtitle" class="mono text-[10px] text-[#a68256] truncate">UNIFIED COSMOGONY // CUBE-SPHERE</span>
+      </div>
+    </div>
+
+    <!-- Center 6-Model Tactical Selector -->
+    <nav class="hidden xl:flex items-center gap-1 nerv-panel chamfer-sm p-1 pointer-events-auto" aria-label="3D Cosmogony Models">
+      <button data-model="unified" class="model-btn tac-btn active chamfer-sm px-2.5 py-1 mono text-[10.5px] uppercase whitespace-nowrap">01:UNIFIED</button>
+      <button data-model="ten-octaves" class="model-btn tac-btn chamfer-sm px-2.5 py-1 mono text-[10.5px] uppercase whitespace-nowrap">02:10-OCT</button>
+      <button data-model="clock-spring" class="model-btn tac-btn chamfer-sm px-2.5 py-1 mono text-[10.5px] uppercase whitespace-nowrap">03:CLOCK</button>
+      <button data-model="fusion-foci" class="model-btn tac-btn chamfer-sm px-2.5 py-1 mono text-[10.5px] uppercase whitespace-nowrap">04:9-FOCI</button>
+      <button data-model="wave-geometry" class="model-btn tac-btn chamfer-sm px-2.5 py-1 mono text-[10.5px] uppercase whitespace-nowrap">05:CUBE</button>
+      <button data-model="twin-vortices" class="model-btn tac-btn chamfer-sm px-2.5 py-1 mono text-[10.5px] uppercase whitespace-nowrap">06:VORTEX</button>
+    </nav>
+
+    <!-- Right Tactical Controls -->
+    <div id="command-controls" class="flex items-center gap-1.5 pointer-events-auto">
+      <select id="mobile-model-select" aria-label="Select 3D Model" class="xl:hidden nerv-panel chamfer-sm px-2.5 py-1.5 mono text-[11px] text-[#ffe7c2] outline-none cursor-pointer">
+        <option value="unified" class="bg-[#090706]">01: UNIFIED COSMOGONY</option>
+        <option value="ten-octaves" class="bg-[#090706]">02: 10 OCTAVES (PL-IV)</option>
+        <option value="clock-spring" class="bg-[#090706]">03: CLOCK SPRING (PL-III)</option>
+        <option value="fusion-foci" class="bg-[#090706]">04: 9 GRAVITY FOCI (PL-I)</option>
+        <option value="wave-geometry" class="bg-[#090706]">05: CUBE-SPHERE (PL-II)</option>
+        <option value="twin-vortices" class="bg-[#090706]">06: TWIN VORTICES (PL-V)</option>
+      </select>
+
+      <button id="btn-toggle-left" title="Toggle Telemetry & 3D Engine HUD" class="tac-btn active chamfer-sm px-2.5 py-1.5 flex items-center gap-1.5 mono text-[10.5px] uppercase whitespace-nowrap">
+        <i data-lucide="activity" class="w-3.5 h-3.5"></i>
+        <span class="hidden sm:inline">HUD</span>
+      </button>
+      <button id="btn-snapshot" type="button" aria-label="Save 3D snapshot as PNG" title="Capture High-Res 3D Snapshot PNG" class="tac-btn chamfer-sm p-1.5">
+        <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+      </button>
+      <button id="btn-audio" type="button" aria-label="Toggle harmonic audio" title="Harmonic Octave Audio Synth" class="tac-btn chamfer-sm p-1.5">
+        <i data-lucide="volume-x" id="audio-icon" class="w-3.5 h-3.5"></i>
+      </button>
+      <button id="btn-reset-cam" type="button" aria-label="Reset camera view" title="Reset Camera Coordinates" class="tac-btn chamfer-sm p-1.5">
+        <i data-lucide="crosshair" class="w-3.5 h-3.5"></i>
+      </button>
+      <button id="btn-toggle-drawer" class="tac-btn chamfer-sm px-3 py-1.5 flex items-center gap-1.5 mono text-[10.5px] uppercase whitespace-nowrap shrink-0">
+        <i data-lucide="database" class="w-3.5 h-3.5"></i>
+        <span class="hidden sm:inline">MAGI ARCHIVE</span>
+      </button>
+      <button id="btn-toggle-periodic" type="button" aria-label="Open the Russellian periodic table" aria-controls="periodic-root" aria-expanded="false" title="Open the historical nine-octave periodic table" class="pt-btn-prominent chamfer-sm px-1.5 py-1.5 flex items-center gap-1.5 mono text-[9px] font-semibold uppercase whitespace-nowrap">
+        <i data-lucide="atom" class="w-3.5 h-3.5"></i>
+        <span class="hidden xl:inline">PERIODIC TABLE</span>
+      </button>
+    </div>
+  </header>
+  <div class="mobile-brand-label fixed top-[60px] left-3.5 z-10 mono text-[9px] tracking-[0.14em] text-[#ff8c1a] bg-black/70 border border-[#ff8c1a]/30 px-2 py-1 chamfer-sm">
+    WALTER RUSSELL // OCTAVE SPIRAL
+  </div>
+
+  <!-- LIVE COORDINATE & MAGI CONSENSUS FLOATING OVERLAY -->
+  <div id="live-coords-strip" class="fixed top-[66px] right-3.5 z-10 pointer-events-none hidden md:flex items-center gap-3 mono text-[10px] text-[#a68256] bg-black/70 border border-[#ff8c1a]/25 px-3 py-1 chamfer-sm">
+    <span>AZM <strong id="hud-azm" class="text-[#ff8c1a]">042.4°</strong></span>
+    <span>ELV <strong id="hud-elv" class="text-[#ff8c1a]">+24.7°</strong></span>
+    <span>DST <strong id="hud-dst" class="text-[#00e5ff]">25.5U</strong></span>
+    <span>FOV <strong id="hud-fov" class="text-[#ffe7c2]">40°</strong></span>
+    <span class="text-[#22ff88]">● MELCHIOR·1</span>
+    <span class="text-[#22ff88]">● BALTHASAR·2</span>
+    <span class="text-[#22ff88]">● CASPER·3</span>
+  </div>
+
+  <!-- FLOATING OCTAVE LOCK READOUT BANNER (VISIBLE WHEN OCTAVE 1-10 IS ISOLATED) -->
+  <div id="octave-lock-banner" class="hidden fixed top-[102px] left-1/2 -translate-x-1/2 z-20 nerv-panel-strong chamfer-sm px-4 py-1.5 pointer-events-none max-w-[92vw] sm:max-w-[540px] border border-[#00e5ff]/60">
+    <div class="flex items-center justify-between gap-4 mono text-[10px]">
+      <span id="oct-banner-head" class="text-[#00e5ff] font-bold tracking-wider">OCTAVE 05 // HELIUM → NEON</span>
+      <span id="oct-banner-lock" class="text-[#ff8c1a] font-bold">4++ CARBON</span>
+    </div>
+    <div id="oct-banner-elems" class="mono text-[9.5px] text-[#ffe7c2]/90 truncate mt-0.5">Lithium · Beryllium · Boron · Carbon · Nitrogen · Oxygen · Fluorine</div>
+  </div>
+
+  <!-- LEFT TACTICAL CONSOLE (TABBED: TELEMETRY vs 3D ENGINE FREE CONTROLS) -->
+  <aside id="left-panel" class="fixed top-[66px] left-3.5 z-20 w-[274px] max-h-[calc(100vh-176px)] nerv-panel-strong chamfer flex flex-col overflow-hidden pointer-events-auto">
+    <div class="hazard-bar shrink-0"></div>
+
+    <!-- Left Console Mode Tabs -->
+    <div class="grid grid-cols-2 gap-1 p-1.5 border-b border-[#ff8c1a]/25 shrink-0 bg-black/40">
+      <button data-left-tab="telemetry" class="left-tab-btn tac-btn active chamfer-sm py-1 mono text-[10px] uppercase">TELEMETRY // HUD</button>
+      <button data-left-tab="engine" class="left-tab-btn tac-btn tac-btn-cyan chamfer-sm py-1 mono text-[10px] uppercase">3D ENGINE // VFX</button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto custom-scroll">
+      <!-- PANEL A: TELEMETRY, LAYERS & SLICER -->
+      <div id="left-tab-telemetry">
+        <div class="p-3 border-b border-[#ff8c1a]/25">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="mono text-[9.5px] tracking-[0.14em] text-[#ff8c1a]">HARMONIC WAVEFORM // 0-4-0</span>
+            <span id="telemetry-polarity-badge" class="mono text-[9px] px-1.5 py-0.5 bg-[#ff8c1a]/20 text-[#ff8c1a] border border-[#ff8c1a]/50">LOCK 4++</span>
+          </div>
+          <div class="relative bg-black/75 border border-[#ff8c1a]/30 h-[54px] overflow-hidden mb-2">
+            <canvas id="hud-waveform" width="244" height="54" class="w-full h-full block"></canvas>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1.5 mb-2">
+            <div class="bg-black/55 border border-[#ff8c1a]/20 px-2 py-1">
+              <div class="mono text-[8.5px] text-[#a68256]">WAVE TONE</div>
+              <div id="tel-tone" class="mono text-[11px] text-[#ffe7c2] font-bold">4++ AMPLITUDE</div>
+            </div>
+            <div class="bg-black/55 border border-[#ff8c1a]/20 px-2 py-1">
+              <div class="mono text-[8.5px] text-[#a68256]">OCTAVE BAND</div>
+              <div id="tel-octave" class="mono text-[11px] text-[#00e5ff] font-bold">ALL (01–10)</div>
+            </div>
+          </div>
+
+          <div class="space-y-1 mono text-[9.5px]">
+            <div class="flex justify-between gap-2"><span class="text-[#a68256]">MASTER-TONE</span><span id="tel-master" class="text-[#ffe7c2] truncate">ALPHANON → OMEGANON</span></div>
+            <div class="flex justify-between gap-2"><span class="text-[#a68256]">LOCK PEAK</span><span id="tel-amp" class="text-[#ff8c1a] truncate">CARBON (5TH)</span></div>
+            <div class="flex justify-between gap-2"><span class="text-[#a68256]">VECTOR</span><span id="tel-motion" class="text-[#22ff88] truncate">FUSION FULCRUM</span></div>
+            <div class="flex justify-between gap-2"><span class="text-[#a68256]">PROJECTION</span><span id="tel-view" class="text-[#00e5ff] truncate">ISOMETRIC 3D</span></div>
+          </div>
+
+          <div class="mt-2.5">
+            <div class="flex justify-between mono text-[8.5px] text-[#a68256] mb-1">
+              <span>0:REST</span><span class="text-[#ff2a2a]">WIND+</span><span class="text-white">4++</span><span class="text-[#00e5ff]">UNWIND−</span><span>0</span>
+            </div>
+            <div class="relative h-[4px] spectrum-bar">
+              <div id="spectrum-marker" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-3.5 bg-white border border-black shadow-[0_0_10px_#ffffff]" style="left: 50%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Optical Layers -->
+        <div class="p-3 border-b border-[#ff8c1a]/25">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="mono text-[9.5px] tracking-[0.14em] text-[#ff8c1a]">OPTICAL LAYERS</span>
+            <span class="mono text-[8.5px] text-[#22ff88]">GLSL // VFX</span>
+          </div>
+          <div class="space-y-1.5 mono text-[10px] text-[#ffe7c2]">
+            <label class="flex items-center justify-between cursor-pointer hover:text-white"><span>[01] WINDING SPIRAL (+)</span><input type="checkbox" id="layer-winding" checked class="nerv-check" /></label>
+            <label class="flex items-center justify-between cursor-pointer hover:text-white"><span>[02] UNWINDING SPIRAL (−)</span><input type="checkbox" id="layer-unwinding" checked class="nerv-check" /></label>
+            <label class="flex items-center justify-between cursor-pointer hover:text-white"><span>[03] CUBE MIRROR FIELD</span><input type="checkbox" id="layer-cubes" checked class="nerv-check" /></label>
+            <label class="flex items-center justify-between cursor-pointer hover:text-white"><span>[04] DIFFRACTION LENSES</span><input type="checkbox" id="layer-lenses" checked class="nerv-check" /></label>
+            <label class="flex items-center justify-between cursor-pointer hover:text-white"><span>[05] CHAMBER / AXES / STAGE</span><input type="checkbox" id="layer-axes" checked class="nerv-check" /></label>
+            <label class="flex items-center justify-between cursor-pointer hover:text-white"><span>[06] QUANTUM FLUX MOTES</span><input type="checkbox" id="layer-particles" checked class="nerv-check" /></label>
+            <label class="flex items-center justify-between cursor-pointer hover:text-white"><span>[07] A.T.-FIELD HEX RINGS</span><input type="checkbox" id="layer-atfield" checked class="nerv-check" /></label>
+            <label class="flex items-center justify-between cursor-pointer hover:text-white"><span>[08] AUTO-ORBIT TRACKING</span><input type="checkbox" id="layer-autorotate" checked class="nerv-check" /></label>
+          </div>
+        </div>
+
+        <!-- Cross-Section Slicer -->
+        <div id="slice-control-card" class="p-3">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="mono text-[9.5px] tracking-[0.14em] text-[#00e5ff]">CROSS-SECTION SLICER</span>
+            <label class="inline-flex items-center gap-1.5 mono text-[10px] text-[#ffe7c2] cursor-pointer">
+              <input type="checkbox" id="toggle-slice-plane" class="nerv-check" /><span>ENGAGE</span>
+            </label>
+          </div>
+          <div class="grid grid-cols-3 gap-1 mb-2">
+            <button data-slice-axis="x" class="slice-axis-btn tac-btn tac-btn-cyan chamfer-sm py-1 mono text-[10px]">X-AXIS</button>
+            <button data-slice-axis="y" class="slice-axis-btn tac-btn tac-btn-cyan active chamfer-sm py-1 mono text-[10px]">Y-AXIS</button>
+            <button data-slice-axis="z" class="slice-axis-btn tac-btn tac-btn-cyan chamfer-sm py-1 mono text-[10px]">Z-AXIS</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="range" id="slice-depth-slider" min="-100" max="100" value="0" class="nerv-slider flex-1" />
+            <span id="slice-depth-val" class="mono text-[10px] text-[#00e5ff] w-10 text-right">0%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL B: ADVANCED 3D ENGINE & FREE CONTROLS -->
+      <div id="left-tab-engine" class="hidden p-3 space-y-3.5">
+        <!-- Shader Color Grade -->
+        <div>
+          <div class="mono text-[9.5px] tracking-[0.14em] text-[#ff8c1a] mb-1.5">SHADER COLOR PROFILE</div>
+          <div class="grid grid-cols-2 gap-1">
+            <button data-palette="nerv" class="palette-btn tac-btn active chamfer-sm py-1.5 mono text-[10px]">NERV-MAGI</button>
+            <button data-palette="spectrum" class="palette-btn tac-btn chamfer-sm py-1.5 mono text-[10px]">RUSSELL-RGB</button>
+            <button data-palette="atgold" class="palette-btn tac-btn chamfer-sm py-1.5 mono text-[10px]">A.T.-GOLD</button>
+            <button data-palette="wire" class="palette-btn tac-btn tac-btn-cyan chamfer-sm py-1.5 mono text-[10px]">HOLO-WIRE</button>
+          </div>
+        </div>
+
+        <!-- Camera Distance & FOV Free Controls -->
+        <div class="space-y-2.5 pt-2.5 border-t border-[#ff8c1a]/20">
+          <div class="mono text-[9.5px] tracking-[0.14em] text-[#00e5ff]">OPTICAL CAMERA RIG</div>
+          <div>
+            <div class="flex justify-between mono text-[9.5px] mb-1"><span class="text-[#a68256]">CAMERA DISTANCE</span><span id="val-cam-dist" class="text-[#00e5ff]">25.5U</span></div>
+            <input type="range" id="slider-cam-dist" min="3" max="65" step="0.2" value="25.5" class="nerv-slider w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between mono text-[9.5px] mb-1"><span class="text-[#a68256]">LENS FOV ANGLE</span><span id="val-cam-fov" class="text-[#ffe7c2]">40°</span></div>
+            <input type="range" id="slider-cam-fov" min="24" max="75" step="1" value="40" class="nerv-slider w-full" />
+          </div>
+        </div>
+
+        <!-- 3D Shader & Geometry Morph Controls -->
+        <div class="space-y-2.5 pt-2.5 border-t border-[#ff8c1a]/20">
+          <div class="mono text-[9.5px] tracking-[0.14em] text-[#ff8c1a]">VOLUMETRIC VFX &amp; MORPH</div>
+          <div>
+            <div class="flex justify-between mono text-[9.5px] mb-1"><span class="text-[#a68256]">BLOOM / LUMINANCE</span><span id="val-bloom" class="text-[#ff8c1a]">1.25x</span></div>
+            <input type="range" id="slider-bloom" min="0.35" max="2.4" step="0.05" value="1.25" class="nerv-slider w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between mono text-[9.5px] mb-1"><span class="text-[#a68256]">EXPLODED SEPARATION</span><span id="val-explode" class="text-[#22ff88]">0%</span></div>
+            <input type="range" id="slider-explode" min="0" max="100" step="1" value="0" class="nerv-slider w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between mono text-[9.5px] mb-1"><span class="text-[#a68256]">SPIRAL TENSION MORPH</span><span id="val-tension" class="text-[#ff8c1a]">1.00x</span></div>
+            <input type="range" id="slider-tension" min="0.55" max="1.55" step="0.02" value="1.0" class="nerv-slider w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between mono text-[9.5px] mb-1"><span class="text-[#a68256]">HARMONIC PULSE GAIN</span><span id="val-pulse" class="text-[#00e5ff]">1.00x</span></div>
+            <input type="range" id="slider-pulse" min="0" max="2.0" step="0.05" value="1.0" class="nerv-slider w-full" />
+          </div>
+        </div>
+
+        <!-- Free-Fly Keyboard & Utility Controls -->
+        <div class="pt-2.5 border-t border-[#ff8c1a]/20 space-y-2">
+          <div class="mono text-[9.5px] tracking-[0.14em] text-[#22ff88]">FREE-FLY KEYBOARD CONTROLS</div>
+          <div class="bg-black/55 border border-[#ff8c1a]/20 p-2 mono text-[9.5px] text-[#d4b895] space-y-1 leading-snug">
+            <div><span class="text-[#ff8c1a]">W/A/S/D</span> — Pan Target · <span class="text-[#ff8c1a]">Q/E</span> — Elevate</div>
+            <div><span class="text-[#ff8c1a]">SCROLL</span> — Zoom · <span class="text-[#ff8c1a]">RIGHT-DRAG</span> — Pan</div>
+            <div><span class="text-[#ff8c1a]">SPACE</span> — Play/Pause · <span class="text-[#ff8c1a]">1–6</span> — Models</div>
+          </div>
+          <button id="btn-reset-vfx" class="tac-btn chamfer-sm w-full py-1.5 mono text-[10px] uppercase">RESET VFX DEFAULTS</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- RIGHT MAGI ENCYCLOPEDIA & ARCHIVAL PLATES DRAWER -->
+  <aside id="encyclopedia-drawer" class="closed fixed top-[66px] right-3.5 bottom-[106px] z-20 w-[355px] sm:w-[395px] max-w-[calc(100vw-28px)] nerv-panel-strong chamfer flex flex-col overflow-hidden pointer-events-auto">
+    <div class="hazard-bar shrink-0"></div>
+    <div class="grid grid-cols-4 gap-1 p-2 border-b border-[#ff8c1a]/25 shrink-0">
+      <button data-tab="theory" class="enc-tab tac-btn active chamfer-sm py-1.5 mono text-[10px] uppercase">THEORY</button>
+      <button data-tab="octaves" class="enc-tab tac-btn chamfer-sm py-1.5 mono text-[10px] uppercase">10 OCTAVES</button>
+      <button data-tab="views" class="enc-tab tac-btn chamfer-sm py-1.5 mono text-[10px] uppercase">VIEWS</button>
+      <button data-tab="plates" class="enc-tab tac-btn chamfer-sm py-1.5 mono text-[10px] uppercase">5 PLATES</button>
+    </div>
+    <div id="enc-content" class="flex-1 overflow-y-auto custom-scroll p-3.5 space-y-3"></div>
+  </aside>
+
+  <!-- FLOATING TACTICAL ZOOM +/- RAIL -->
+  <div id="zoom-rail" class="fixed right-3.5 bottom-[114px] z-20 flex flex-col gap-1 pointer-events-auto">
+    <button id="btn-zoom-in" title="Zoom In" class="tac-btn chamfer-sm w-8 h-8 flex items-center justify-center mono text-sm font-bold">+</button>
+    <button id="btn-zoom-out" title="Zoom Out" class="tac-btn chamfer-sm w-8 h-8 flex items-center justify-center mono text-sm font-bold">−</button>
+  </div>
+
+  <!-- BOTTOM TACTICAL CROSS-VIEW & WAVE TRANSPORT CONSOLE -->
+  <footer id="main-transport" class="fixed bottom-3 left-3.5 right-3.5 z-20 flex justify-center pointer-events-none">
+    <div class="nerv-panel-strong chamfer px-3.5 py-2 w-full max-w-[1140px] pointer-events-auto flex flex-col gap-2">
+      <div class="flex items-center gap-1 overflow-x-auto custom-scroll">
+        <span class="mono text-[9.5px] text-[#ff8c1a] tracking-widest shrink-0 mr-1">CAM//VIEW:</span>
+        <button data-view="iso" class="view-btn tac-btn active chamfer-sm px-2.5 py-1 mono text-[10px] uppercase shrink-0">ISO-3D</button>
+        <button data-view="polar" class="view-btn tac-btn chamfer-sm px-2.5 py-1 mono text-[10px] uppercase shrink-0">POLAR</button>
+        <button data-view="equatorial" class="view-btn tac-btn chamfer-sm px-2.5 py-1 mono text-[10px] uppercase shrink-0">EQUATOR</button>
+        <button data-view="axial" class="view-btn tac-btn chamfer-sm px-2.5 py-1 mono text-[10px] uppercase shrink-0">LENS-AXIS</button>
+        <button data-view="diagonal" class="view-btn tac-btn chamfer-sm px-2.5 py-1 mono text-[10px] uppercase shrink-0">CUBE-45°</button>
+        <button data-view="slice" class="view-btn tac-btn tac-btn-cyan chamfer-sm px-2.5 py-1 mono text-[10px] uppercase shrink-0">SLICE-CUT</button>
+        <button data-view="core" class="view-btn tac-btn chamfer-sm px-2.5 py-1 mono text-[10px] uppercase shrink-0">CORE-POV</button>
+        <button data-view="vortex" class="view-btn tac-btn chamfer-sm px-2.5 py-1 mono text-[10px] uppercase shrink-0">VORTEX</button>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-1.5 border-t border-[#ff8c1a]/20">
+        <div class="flex items-center gap-2">
+          <button id="btn-play-pause" class="tac-btn active chamfer-sm px-3 py-1 flex items-center gap-1.5 mono text-[10.5px] uppercase">
+            <i data-lucide="pause" id="play-icon" class="w-3 h-3"></i>
+            <span id="play-label">ACTIVE</span>
+          </button>
+          <div class="flex items-center gap-1.5">
+            <span class="mono text-[9.5px] text-[#a68256]">RATE</span>
+            <input type="range" id="speed-slider" min="0" max="3" step="0.1" value="1" class="nerv-slider w-16" />
+            <span id="speed-val" class="mono text-[10px] text-[#ff8c1a] w-7">1.0x</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 flex-1 min-w-[190px] max-w-[350px]">
+          <span class="mono text-[9.5px] text-[#a68256] shrink-0">PHASE</span>
+          <input type="range" id="phase-slider" min="0" max="100" step="0.5" value="50" class="nerv-slider flex-1" />
+          <label class="flex items-center gap-1 mono text-[9.5px] text-[#ffe7c2] cursor-pointer shrink-0">
+            <input type="checkbox" id="phase-auto" checked class="nerv-check" /> AUTO
+          </label>
+        </div>
+
+        <div class="flex items-center gap-0.5 overflow-x-auto custom-scroll">
+          <span class="mono text-[9.5px] text-[#a68256] mr-1">OCT:</span>
+          <button data-oct="0" class="oct-pill tac-btn active chamfer-sm px-2 py-0.5 mono text-[10px]">ALL</button>
+          <button data-oct="1" class="oct-pill tac-btn chamfer-sm px-1.5 py-0.5 mono text-[10px]">1</button>
+          <button data-oct="2" class="oct-pill tac-btn chamfer-sm px-1.5 py-0.5 mono text-[10px]">2</button>
+          <button data-oct="3" class="oct-pill tac-btn chamfer-sm px-1.5 py-0.5 mono text-[10px]">3</button>
+          <button data-oct="4" class="oct-pill tac-btn chamfer-sm px-1.5 py-0.5 mono text-[10px]">4</button>
+          <button data-oct="5" class="oct-pill tac-btn chamfer-sm px-1.5 py-0.5 mono text-[10px]">5</button>
+          <button data-oct="6" class="oct-pill tac-btn chamfer-sm px-1.5 py-0.5 mono text-[10px]">6</button>
+          <button data-oct="7" class="oct-pill tac-btn chamfer-sm px-1.5 py-0.5 mono text-[10px]">7</button>
+          <button data-oct="8" class="oct-pill tac-btn chamfer-sm px-1.5 py-0.5 mono text-[10px]">8</button>
+          <button data-oct="9" class="oct-pill tac-btn chamfer-sm px-1.5 py-0.5 mono text-[10px]">9</button>
+          <button data-oct="10" class="oct-pill tac-btn chamfer-sm px-1.5 py-0.5 mono text-[10px]">10</button>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ARCHIVAL PLATE LIGHTBOX MODAL -->
+  <div id="plate-lightbox" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-xl flex items-center justify-center p-4 sm:p-8" role="dialog" aria-modal="true" aria-labelledby="lb-title">
+    <div class="nerv-panel-strong chamfer max-w-5xl w-full max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="hazard-bar"></div>
+      <div class="flex items-center justify-between px-5 py-3 border-b border-[#ff8c1a]/30">
+        <div>
+          <h2 id="lb-title" class="condensed text-xl font-bold uppercase text-[#ffe7c2]"></h2>
+          <p id="lb-meta" class="mono text-[10.5px] text-[#ff8c1a]"></p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="lb-sync-3d" class="tac-btn active chamfer-sm px-3.5 py-1.5 mono text-[11px] uppercase flex items-center gap-1.5">
+            <i data-lucide="box" class="w-3.5 h-3.5"></i> SYNC 3D ENGINE
+          </button>
+          <button id="lb-close" type="button" aria-label="Close archival plate" class="tac-btn chamfer-sm p-1.5"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+      </div>
+      <div class="flex-1 overflow-auto p-5 flex items-center justify-center bg-black/65">
+        <img id="lb-img" src="" alt="Walter Russell Archival Plate" class="max-w-full max-h-[64vh] object-contain border border-[#ff8c1a]/40" />
+      </div>
+      <div id="lb-desc" class="px-5 py-3.5 text-xs text-[#ffe7c2]/90 leading-relaxed border-t border-[#ff8c1a]/25 bg-black/50"></div>
+    </div>
+  </div>
+
+  <!-- TACTICAL TOAST -->
+  <div id="toast-msg" class="hidden-toast fixed bottom-[114px] left-1/2 -translate-x-1/2 z-40 nerv-panel-strong chamfer-sm px-4 py-1.5 mono text-[11px] uppercase text-[#22ff88] border border-[#22ff88]/50"></div>
+  <div id="periodic-root"></div>
+
+  <script type="module">
+    import * as THREE from "three";
+    import {
+      Activity, ArrowLeft, Atom, Box, Camera, Crosshair, Database, Music, Pause, Play, Search,
+      Volume2, VolumeX, X, createIcons
+    } from "lucide";
+    import { initPeriodicTable, PERIODIC_ARCHIVAL_PLATES } from "./src/periodic-table";
+    import "./src/periodic-table.css";
+
+    const iconSet = { Activity, ArrowLeft, Atom, Box, Camera, Crosshair, Database, Music, Pause, Play, Search, Volume2, VolumeX, X };
+    const refreshIcons = () => createIcons({ icons: iconSet });
+
+    /* =========================================================================
+       DATA: GROUNDED WALTER RUSSELL ENCYCLOPEDIA, 10 OCTAVES & 5 ARCHIVAL PLATES
+       ========================================================================= */
+    const OCTAVES_DATA = [
+      { num: 1, master: "Alphanon", nextMaster: "Betanon", amplitude: "Alberton (4++)", elements: ["Irenon", "Marvaon", "Vijaon", "Tomion", "Alberton", "Blacton", "Boston"], radius: 0.78, yOffset: 4.8, color: "#ffe7c2", summary: "First integrating octave of invisible light emerging from the dimensionless Still Magnetic Zero along the Inertia Line." },
+      { num: 2, master: "Betanon", nextMaster: "Gammanon", amplitude: "Undiscovered 2nd-Octave Lock", elements: ["Betanon (0)", "Undiscovered Light Tones (1+ to 1-)"], radius: 1.15, yOffset: 3.85, color: "#ffd08a", summary: "Second sub-atomic light octave — extremely high frequency, short wave amplitude, beyond conventional chemical detection." },
+      { num: 3, master: "Gammanon", nextMaster: "Hydron", amplitude: "Quentin (4++)", elements: ["Marconium", "Penrynium", "Vinton", "Quentin", "Tracion", "Buzzeon", "Helenine"], radius: 1.58, yOffset: 2.88, color: "#ffb25c", summary: "Third octave of integrating light; ethereal and electromagnetic precursors leading into the Hydron master-tone." },
+      { num: 4, master: "Hydron", nextMaster: "Helium", amplitude: "Carbogen / Hydrogen Pivot", elements: ["Hydrogen", "Ethlogen", "Bebegen", "Carbogen", "Luminon", "Halanon", "Helionon"], radius: 2.08, yOffset: 1.85, color: "#00e5ff", summary: "Threshold of measurable matter. Includes Hydrogen and Russell's predicted cold-light tone Luminon, closing in Helium." },
+      { num: 5, master: "Helium", nextMaster: "Neon", amplitude: "Carbon (4++)", elements: ["Lithium (1+)", "Beryllium (2+)", "Boron (3+)", "Carbon (4++)", "Nitrogen (3-)", "Oxygen (2-)", "Fluorine (1-)"], radius: 2.68, yOffset: 0.8, color: "#ff8c1a", summary: "The pivotal organic octave. Carbon sits at the exact bisexual Lock Potential (4++), balancing centripetal compression and centrifugal expansion." },
+      { num: 6, master: "Neon", nextMaster: "Argon", amplitude: "Silicon (4++)", elements: ["Sodium (1+)", "Magnesium (2+)", "Aluminum (3+)", "Silicon (4++)", "Phosphorus (3-)", "Sulphur (2-)", "Chlorine (1-)"], radius: 3.22, yOffset: -0.28, color: "#ff6a00", summary: "Crystalline mineral octave anchored by Silicon at 4++ amplitude, transitioning from Neon's inert zero into Argon." },
+      { num: 7, master: "Argon", nextMaster: "Krypton", amplitude: "Iron / Cobalt / Nickel Mid-Tones", elements: ["Potassium", "Calcium", "Scandium", "Titanium", "Vanadium", "Chromium", "Manganese", "Iron", "Cobalt", "Nickel", "Copper", "Zinc", "Gallium", "Germanium", "Arsenic", "Selenium", "Bromine"], radius: 3.76, yOffset: -1.4, color: "#ff3b3b", summary: "First expanded octave featuring 10 mid-tones (5 on either side of the maximum energy line) around Iron, Cobalt, and Nickel." },
+      { num: 8, master: "Krypton", nextMaster: "Xenon", amplitude: "Ruthenium / Rhodium / Palladium", elements: ["Rubidium", "Strontium", "Yttrium", "Zirconium", "Niobium", "Molybdenum", "Ruthenium", "Rhodium", "Palladium", "Silver", "Cadmium", "Indium", "Tin", "Antimony", "Tellurium", "Iodine"], radius: 4.28, yOffset: -2.55, color: "#ff4d94", summary: "Second 10-mid-tone octave with high genero-active density, featuring Silver, Tin, and Iodine, terminating in Xenon." },
+      { num: 9, master: "Xenon", nextMaster: "Niton", amplitude: "Tungsten / Osmium / Platinum / Gold", elements: ["Caesium", "Barium", "Lanthanum", "Cerium", "Samarium", "Gadolinium", "Tantalum", "Tungsten", "Osmium", "Iridium", "Platinum", "Gold", "Mercury", "Lead", "Bismuth", "Polonium"], radius: 4.78, yOffset: -3.75, color: "#c066ff", summary: "High-potential heavy-element octave with 13 mid-tones on the '+' side and 13 on the '-' side, spanning Gold, Lead, and Polonium." },
+      { num: 10, master: "Niton", nextMaster: "Omeganon", amplitude: "Uranium / Radium Radioactive Crest", elements: ["Radium", "Actinium", "Thorium", "Uranium XII", "Uranium", "Uridium", "Urium", "Tomion", "Alberton", "Blacton", "Boston"], radius: 5.25, yOffset: -5.0, color: "#22ff88", summary: "Final octave where genero-activity and radio-activity reach extreme motion-in-opposition, visibly radiating back into the Static Zero (Omeganon)." }
+    ];
+
+    const THEORY_ENTRIES = [
+      { id: "still-light", code: "LOG-01", title: "One Universal Substance — Still Magnetic Light", model: "unified", view: "core", body: "In Walter Russell's cosmogony (The Universal One, 1926; The Secret of Light, 1947), all matter is composed of a single substance: motionless white Magnetic Light of Mind. Motion divides the still equilibrium into rhythmic pairs of opposite electric light-waves, creating the appearance of distinct elements and forms." },
+      { id: "nine-tone-wave", code: "LOG-02", title: "Nine-Tone Octave Formula: 0–1–2–3–4–0–4–3–2–1–0", model: "ten-octaves", view: "equatorial", body: "Every wave cycle unfolds across 9 tonal positions anchored at Zero (the Inert Gas / Master-Tone). Tones 1+, 2+, 3+ wind centripetally inward under compression until locking at 4++ (the bisexual Amplitude Peak, such as Carbon). Beyond 4++, tones 3−, 2−, 1− unwind centrifugally outward in radiative expansion until returning to still Zero." },
+      { id: "genero-radio", code: "LOG-03", title: "Genero-Activity (Winding) vs. Radio-Activity (Unwinding)", model: "clock-spring", view: "polar", body: "Gravity operates in two equal and opposite directions: Genero-Activity (Fusion / Winding / Red-shifted Compression) compresses cold space into heated, incandescent spheres; Radio-Activity (Fission / Unwinding / Blue-shifted Expansion) expands heated spheres back into cold rings and space. 'The ability of gravity to compress is equal to its ability to expand.'" },
+      { id: "cube-sphere", code: "LOG-04", title: "Waves Are Cube-Bounded Spheres", model: "wave-geometry", view: "diagonal", body: "Curved motion exists solely within flat, zero-curvature cubic mirror planes of space. Each octave wave-field is bounded by six invisible mirror faces of a cube (Plate II). Light waves reflect off these zero-curvature planes, winding inward from the cube corners into concentric spherical compression shells." },
+      { id: "nine-gravity-poles", code: "LOG-05", title: "Polarization & Nature's Nine Pairs of Gravity Poles", model: "fusion-foci", view: "axial", body: "As shown in Plate I (1959), light lenses along the focal axis of a wave-field act as nested biconvex optical diffraction lenses. Nine pairs of opposing gravity poles focus and multiply light pressure toward the central white-hot Fusion Fulcrum, producing alternating emerald and rose diffraction rings." },
+      { id: "master-tones", code: "LOG-06", title: "Master-Tones (Inert Gases) & The Inertia Line", model: "ten-octaves", view: "iso", body: "The inert gases (Alphanon, Betanon, Gammanon, Hydron, Helium, Neon, Argon, Krypton, Xenon, Niton, Omeganon) occupy zero-valence equilibrium along the vertical Inertia Line (Plate IV). Russell described them as 'Master-Tones' recording the complete chemical memory of every motion within their octave." },
+      { id: "twin-vortices", code: "LOG-07", title: "Twin Counter-Rotating Vortices & North–South Gravity", model: "twin-vortices", view: "vortex", body: "Plate V ('Constitution of Matter') depicts matter forming via twin side-by-side counter-rotating vortices: Clockwise (Male / Genero-Active) and Anti-Clockwise (Female / Radio-Active). North Gravity compresses inward along radial shafts toward the N–N apex, while South Gravity radiates outward to the S–S equilibrium wings." }
+    ];
+
+    const CROSS_VIEWS_DATA = [
+      { id: "iso", name: "Isometric 3D Orbital", plateRef: "ALL PLATES", desc: "Elevated 3/4 spatial perspective revealing full 3D depth of nested cubic mirror fields, double-cone helices, and equatorial rings simultaneously." },
+      { id: "polar", name: "Polar Axis (Top-Down Pole)", plateRef: "PLATE III // RINGS FROM POLES", desc: "Looks straight down the North-South rotational axis. Elliptical helices collapse into concentric circular octave shells and the unwinding Cosmic Clock Spring." },
+      { id: "equatorial", name: "Equatorial Edge-On", plateRef: "PLATE III // RINGS ON EDGE", desc: "Looks horizontally along the equator. Concentric rings flatten into razor-thin planes, exposing the sinusoidal wave amplitude crest (4++) and twin cones." },
+      { id: "axial", name: "Longitudinal / Lens Axis", plateRef: "PLATE I & PLATE IV", desc: "Aligns strictly along the optical focal axis / Inertia Line, displaying all 9 pairs of diffraction lenses converging into the central fusion fulcrum." },
+      { id: "diagonal", name: "Cube-Corner Diagonal (45°)", plateRef: "PLATE II // CUBE-SPHERE", desc: "Views through the body diagonal of the cubic wave-field, revealing the hexagonal symmetry of the 6 zero-curvature mirror planes enclosing the spheres." },
+      { id: "slice", name: "Interactive Cross-Section Slice", plateRef: "LIVE WEBGL CLIPPING PLANE", desc: "Activates a live optical clipping plane (X, Y, or Z axis) to cut directly through the nested spheres, diffraction lenses, and vortices in real time." },
+      { id: "core", name: "Interior Fulcrum Core POV", plateRef: "PLATE I & III // ZERO CENTER", desc: "Positions the observer inside the Still Magnetic Zero fulcrum looking outward through the luminous octave shells and optical lens array." },
+      { id: "vortex", name: "Double-Cone Vortex Elevation", plateRef: "PLATE II, III & V", desc: "Frames the hourglass convergence of the centripetal winding cone (Fusion) meeting the centrifugal unwinding cone (Fission)." }
+    ];
+
+    const ARCHIVAL_PLATES = [
+      { id: "plate-1", num: "PLATE-01", title: "Polarization and Fusion Foci", year: "1959 // WALTER RUSSELL", subtitle: "Diffraction Wave Pattern on Axis of Lens · Nature's Nine Pairs of Gravity Poles", model: "fusion-foci", view: "axial", src: "./plates/plate-1.jpg", desc: "Concentric black, emerald, and magenta diffraction wave shells framed inside a crimson cubic wave-field. Along the horizontal lens axis, 9 pairs of opposing optical gravity lenses converge symmetrically toward the central fusion fulcrum." },
+      { id: "plate-2", num: "PLATE-02", title: "Wave Geometry (Figure 25)", year: "1958 // WALTER RUSSELL", subtitle: "Waves Are Cube-Bounded Spheres · Sexed Spectrum Mates", model: "wave-geometry", view: "diagonal", src: "./plates/plate-2.jpg", desc: "Demonstrates how 'Gravity divides the white light of the God-Mind into pairs of sexed spectrum mates' (red compression & blue expansion). Insets display the 3D nested cubic mirror-plane lattice, concentric cube-bounded spheres, and vertical double-vortex hourglass." },
+      { id: "plate-3", num: "PLATE-03", title: "Unwinding of the Cosmic Clock Spring", year: "1959 // HARPSRING SERIES NO.3", subtitle: "The Dynamic Universe Disappears Into the Static Zero", model: "clock-spring", view: "polar", src: "./plates/plate-3.jpg", desc: "Depicts the cosmic spiral winding inward via Fusion (heat/compression/red) and unwinding outward via Fission (cold/expansion/blue) around the Center of Expansion. Side insets show rings viewed equatorially on edge vs. from the poles." },
+      { id: "plate-4", num: "PLATE-04", title: "Ten Octaves of Integrating Light", year: "1926 // THE UNIVERSAL ONE", subtitle: "Complete 10-Octave Periodic Spiral Along the Inertia Line", model: "ten-octaves", view: "iso", src: "./plates/plate-4.jpg", desc: "Maps all ten octaves of matter as ellipsoidal waves one within another along the vertical Inertia Line, anchored by the Master-Tone inert gases (Alphanon through Omeganon) and showing the 10- and 13-mid-tone expansions in Octaves 7–10." },
+      { id: "plate-5", num: "PLATE-05", title: "Constitution of Matter (Number)", year: "ARCHIVAL STUDY // WALTER RUSSELL", subtitle: "Twin Clockwise & Anti-Clockwise Vortices · North–South Gravity", model: "twin-vortices", view: "vortex", src: "./plates/plate-5.jpg", desc: "Illustrates dual counter-rotating vortices (Clockwise vs. Anti-Clockwise) painted in concentric teal and rose octave rings, linked by arched North–South gravity shafts converging at the N–N apex and radiating outward to the S–S equilibrium wings." }
+    ];
+
+    const ALL_ARCHIVAL_PLATES = [...ARCHIVAL_PLATES, ...PERIODIC_ARCHIVAL_PLATES];
+
+    /* =========================================================================
+       STATE
+       ========================================================================= */
+    const prefersReducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    const state = {
+      model: "unified",
+      view: "iso",
+      playing: !prefersReducedMotion,
+      speed: 1.0,
+      phase: 50,
+      phaseAuto: true,
+      selectedOctave: 0,
+      activeTab: "theory",
+      leftTab: "telemetry",
+      searchQuery: "",
+      palette: "nerv", // nerv | spectrum | atgold | wire
+      vfx: {
+        bloom: 1.25,
+        explode: 0,
+        tension: 1.0,
+        pulse: 1.0,
+        fov: 40
+      },
+      layers: {
+        winding: true,
+        unwinding: true,
+        cubes: true,
+        lenses: true,
+        axes: true,
+        particles: true,
+        atfield: true,
+        autorotate: !prefersReducedMotion
+      },
+      slice: { enabled: false, axis: "y", depth: 0 },
+      audioEnabled: false,
+      drawerOpen: false,
+      leftOpen: window.innerWidth >= 900
+    };
+
+    /* =========================================================================
+       WEB AUDIO API — HARMONIC OCTAVE SYNTHESIZER
+       ========================================================================= */
+    let audioCtx = null, masterGain = null, oscFund = null, oscFifth = null, oscOct = null;
+    function initAudio() {
+      if (audioCtx) return true;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      audioCtx = new AC();
+      masterGain = audioCtx.createGain(); masterGain.gain.value = 0.0; masterGain.connect(audioCtx.destination);
+      oscFund = audioCtx.createOscillator(); oscFifth = audioCtx.createOscillator(); oscOct = audioCtx.createOscillator();
+      oscFund.type = "sine"; oscFifth.type = "triangle"; oscOct.type = "sine";
+      const g1 = audioCtx.createGain(); g1.gain.value = 0.45;
+      const g2 = audioCtx.createGain(); g2.gain.value = 0.14;
+      const g3 = audioCtx.createGain(); g3.gain.value = 0.18;
+      oscFund.connect(g1); g1.connect(masterGain);
+      oscFifth.connect(g2); g2.connect(masterGain);
+      oscOct.connect(g3); g3.connect(masterGain);
+      oscFund.start(); oscFifth.start(); oscOct.start();
+      return true;
+    }
+
+    function updateAudioHarmonics() {
+      if (!audioCtx || !masterGain) return;
+      const now = audioCtx.currentTime;
+      if (!state.audioEnabled) { masterGain.gain.setTargetAtTime(0.0, now, 0.08); return; }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const oct = state.selectedOctave === 0 ? 5 : state.selectedOctave;
+      const baseHz = 65.41 * Math.pow(1.18, oct - 1);
+      const phaseNorm = Math.sin((state.phase / 100) * Math.PI);
+      const freq = baseHz * (1 + phaseNorm * 0.5);
+      oscFund.frequency.setTargetAtTime(freq, now, 0.12);
+      oscFifth.frequency.setTargetAtTime(freq * 1.498, now, 0.12);
+      oscOct.frequency.setTargetAtTime(freq * 2.0, now, 0.12);
+      masterGain.gain.setTargetAtTime(0.05 + phaseNorm * 0.03, now, 0.12);
+    }
+
+    /* =========================================================================
+       LIVE 2D OSCILLOSCOPE WAVEFORM RENDERER
+       ========================================================================= */
+    const waveCanvas = document.getElementById("hud-waveform");
+    const waveCtx = waveCanvas ? waveCanvas.getContext("2d") : null;
+
+    function drawHudOscilloscope(t) {
+      if (!waveCtx || !state.leftOpen || state.leftTab !== "telemetry") return;
+      const w = waveCanvas.width, h = waveCanvas.height;
+      waveCtx.clearRect(0, 0, w, h);
+
+      waveCtx.strokeStyle = "rgba(255, 140, 26, 0.15)";
+      waveCtx.lineWidth = 1;
+      for (let x = 0; x < w; x += 24) { waveCtx.beginPath(); waveCtx.moveTo(x, 0); waveCtx.lineTo(x, h); waveCtx.stroke(); }
+      waveCtx.beginPath(); waveCtx.moveTo(0, h / 2); waveCtx.lineTo(w, h / 2); waveCtx.stroke();
+
+      const octMul = state.selectedOctave === 0 ? 2.5 : (1.2 + state.selectedOctave * 0.35);
+      const phaseRad = (state.phase / 100) * Math.PI * 2;
+
+      waveCtx.strokeStyle = "#ff8c1a"; waveCtx.lineWidth = 1.6;
+      waveCtx.beginPath();
+      for (let x = 0; x <= w; x += 2) {
+        const u = x / w, env = Math.sin(u * Math.PI);
+        const y = h / 2 - Math.sin(u * Math.PI * 2 * octMul - t * 3.5 + phaseRad) * (h * 0.38) * env;
+        if (x === 0) waveCtx.moveTo(x, y); else waveCtx.lineTo(x, y);
+      }
+      waveCtx.stroke();
+
+      waveCtx.strokeStyle = "#00e5ff"; waveCtx.lineWidth = 1.3;
+      waveCtx.beginPath();
+      for (let x = 0; x <= w; x += 2) {
+        const u = x / w, env = Math.sin(u * Math.PI);
+        const y = h / 2 + Math.sin(u * Math.PI * 2 * octMul + t * 3.2 - phaseRad) * (h * 0.34) * env;
+        if (x === 0) waveCtx.moveTo(x, y); else waveCtx.lineTo(x, y);
+      }
+      waveCtx.stroke();
+
+      const px = (state.phase / 100) * w;
+      waveCtx.strokeStyle = "rgba(34, 255, 136, 0.78)"; waveCtx.lineWidth = 1;
+      waveCtx.beginPath(); waveCtx.moveTo(px, 0); waveCtx.lineTo(px, h); waveCtx.stroke();
+    }
+
+    /* =========================================================================
+       THREE.JS CINEMA-GRADE NERV HOLOGRAPHIC ENGINE
+       ========================================================================= */
+    const container = document.getElementById("canvas-container");
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x040305, 0.011);
+
+    const camera = new THREE.PerspectiveCamera(state.vfx.fov, window.innerWidth / window.innerHeight, 0.1, 280);
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true, powerPreference: "high-performance" });
+    } catch (error) {
+      document.getElementById("webgl-fallback").classList.remove("hidden");
+      throw error;
+    }
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.2;
+    renderer.localClippingEnabled = true;
+    container.appendChild(renderer.domElement);
+
+    // Procedural Studio Reflection CubeMap tuned to NERV Amber + LCL Cyan
+    function createStudioEnvMap() {
+      const faces = [];
+      for (let f = 0; f < 6; f++) {
+        const c = document.createElement("canvas");
+        c.width = 256; c.height = 256;
+        const ctx = c.getContext("2d");
+        const grad = ctx.createLinearGradient(0, 0, 256, 256);
+        grad.addColorStop(0, "#090706"); grad.addColorStop(0.5, "#1f130c"); grad.addColorStop(1, "#050910");
+        ctx.fillStyle = grad; ctx.fillRect(0, 0, 256, 256);
+        ctx.fillStyle = f % 2 === 0 ? "rgba(255, 148, 42, 0.72)" : "rgba(0, 229, 255, 0.56)";
+        ctx.fillRect(20, 114, 216, 14);
+        ctx.fillStyle = "rgba(255, 240, 215, 0.45)";
+        ctx.fillRect(108, 18, 10, 220);
+        faces.push(c);
+      }
+      const cubeTex = new THREE.CubeTexture(faces);
+      cubeTex.needsUpdate = true;
+      return cubeTex;
+    }
+    const studioEnvMap = createStudioEnvMap();
+    scene.environment = studioEnvMap;
+
+    const clipPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);
+    let activeClipPlanes = [];
+
+    scene.add(new THREE.AmbientLight(0x261c16, 0.78));
+    const warmKey = new THREE.PointLight(0xff8c1a, 4.4, 80); warmKey.position.set(16, 13, 16); scene.add(warmKey);
+    const coolRim = new THREE.PointLight(0x00e5ff, 3.8, 80); coolRim.position.set(-16, -10, -14); scene.add(coolRim);
+    const coreLight = new THREE.PointLight(0xfff5e0, 5.4, 42); coreLight.position.set(0, 0, 0); scene.add(coreLight);
+    const topFill = new THREE.DirectionalLight(0xffe7c2, 0.52); topFill.position.set(0, 22, 10); scene.add(topFill);
+
+    function createRadialGlow(stops) {
+      const c = document.createElement("canvas");
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext("2d");
+      const g = ctx.createRadialGradient(128, 128, 1, 128, 128, 128);
+      stops.forEach(([pos, col]) => g.addColorStop(pos, col));
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 256);
+      const tex = new THREE.CanvasTexture(c); tex.needsUpdate = true;
+      return tex;
+    }
+
+    const coreStarTex = createRadialGlow([
+      [0.0, "rgba(255,255,255,1.0)"],
+      [0.12, "rgba(255,235,190,0.94)"],
+      [0.32, "rgba(255,140,26,0.42)"],
+      [0.64, "rgba(0,229,255,0.10)"],
+      [1.0, "rgba(0,0,0,0.0)"]
+    ]);
+    const moteTex = createRadialGlow([
+      [0.0, "rgba(255,255,255,1.0)"],
+      [0.32, "rgba(255,255,255,0.72)"],
+      [0.72, "rgba(255,255,255,0.12)"],
+      [1.0, "rgba(0,0,0,0.0)"]
+    ]);
+
+    // Deep Atmospheric Starfield
+    function buildStarfield() {
+      const count = 1350;
+      const pos = new Float32Array(count * 3);
+      const col = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        const r = 46 + Math.random() * 95;
+        const th = Math.random() * Math.PI * 2;
+        const ph = Math.acos(2 * Math.random() - 1);
+        pos[i * 3] = r * Math.sin(ph) * Math.cos(th);
+        pos[i * 3 + 1] = r * Math.cos(ph);
+        pos[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
+        const rnd = Math.random();
+        const c = rnd < 0.45 ? new THREE.Color(0xffb45c) : (rnd < 0.78 ? new THREE.Color(0x55e8ff) : new THREE.Color(0xffffff));
+        col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+      return new THREE.Points(geo, new THREE.PointsMaterial({
+        size: 0.25, map: moteTex, vertexColors: true, transparent: true, opacity: 0.45, depthWrite: false, blending: THREE.AdditiveBlending
+      }));
+    }
+    const starField = buildStarfield();
+    scene.add(starField);
+
+    // 3D Holographic Slice Plane Frame
+    const slicePlaneGroup = new THREE.Group();
+    slicePlaneGroup.add(
+      new THREE.Mesh(new THREE.PlaneGeometry(16, 16), new THREE.MeshBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.055, side: THREE.DoubleSide, depthWrite: false })),
+      new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(16, 16)), new THREE.LineBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.85 }))
+    );
+    slicePlaneGroup.visible = false;
+    scene.add(slicePlaneGroup);
+
+    // 3D Holographic Octave Target Lock Reticle (snaps to selected Octave 1-10 in ALL 6 models!)
+    const octaveReticle = new THREE.Group();
+    const retRingMain = new THREE.Mesh(
+      new THREE.TorusGeometry(2.5, 0.038, 12, 120),
+      new THREE.MeshBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending })
+    );
+    retRingMain.rotation.x = Math.PI / 2;
+    const retArc1 = new THREE.Mesh(
+      new THREE.TorusGeometry(2.72, 0.022, 8, 64, Math.PI * 0.35),
+      new THREE.MeshBasicMaterial({ color: 0xff8c1a, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending })
+    );
+    retArc1.rotation.x = Math.PI / 2;
+    const retArc2 = new THREE.Mesh(
+      new THREE.TorusGeometry(2.72, 0.022, 8, 64, Math.PI * 0.35),
+      new THREE.MeshBasicMaterial({ color: 0xff8c1a, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending })
+    );
+    retArc2.rotation.x = Math.PI / 2;
+    retArc2.rotation.z = Math.PI;
+    const retGlowDisc = new THREE.Mesh(
+      new THREE.RingGeometry(2.35, 2.65, 96),
+      new THREE.MeshBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.16, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    retGlowDisc.rotation.x = -Math.PI / 2;
+    octaveReticle.add(retRingMain, retArc1, retArc2, retGlowDisc);
+    octaveReticle.visible = false;
+    scene.add(octaveReticle);
+
+    /* -------------------------------------------------------------------------
+       UPGRADED GLSL SHADERS: MULTI-PALETTE VOLUMETRIC FILAMENT + CAUSTIC GLASS
+       ------------------------------------------------------------------------- */
+    const shaderUniformsList = [];
+
+    function getPaletteId() {
+      return state.palette === "nerv" ? 0 : (state.palette === "spectrum" ? 1 : (state.palette === "atgold" ? 2 : 3));
+    }
+
+    function createFilamentShader(modeType, layerKind, baseOpacity) {
+      const uniforms = {
+        uTime: { value: 0 },
+        uPhase: { value: 0.5 },
+        uMode: { value: modeType },
+        uLayer: { value: layerKind },
+        uOpacity: { value: baseOpacity },
+        uBloom: { value: state.vfx.bloom },
+        uPulse: { value: state.vfx.pulse },
+        uPalette: { value: getPaletteId() },
+        uOctave: { value: state.selectedOctave }
+      };
+      shaderUniformsList.push(uniforms);
+
+      return new THREE.ShaderMaterial({
+        uniforms,
+        transparent: true,
+        depthWrite: layerKind === 0,
+        blending: layerKind === 2 ? THREE.AdditiveBlending : THREE.NormalBlending,
+        wireframe: state.palette === "wire" && layerKind === 1,
+        side: THREE.DoubleSide,
+        clipping: true,
+        clippingPlanes: activeClipPlanes,
+        vertexShader: `
+          #include <common>
+          #include <clipping_planes_pars_vertex>
+          varying vec2 vUv;
+          varying vec3 vNormalView;
+          varying vec3 vViewPos;
+          void main() {
+            vUv = uv;
+            vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+            vViewPos = -mvPosition.xyz;
+            vNormalView = normalize(normalMatrix * normal);
+            gl_Position = projectionMatrix * mvPosition;
+            #include <clipping_planes_vertex>
+          }
+        `,
+        fragmentShader: `
+          #include <common>
+          #include <clipping_planes_pars_fragment>
+          uniform float uTime;
+          uniform float uPhase;
+          uniform float uMode;
+          uniform float uLayer;
+          uniform float uOpacity;
+          uniform float uBloom;
+          uniform float uPulse;
+          uniform float uPalette;
+          uniform float uOctave;
+          varying vec2 vUv;
+          varying vec3 vNormalView;
+          varying vec3 vViewPos;
+
+          void main() {
+            #include <clipping_planes_fragment>
+            vec3 V = normalize(vViewPos);
+            vec3 N = normalize(vNormalView);
+            float ndv = abs(dot(N, V));
+            float fresnel = pow(1.0 - ndv, 2.5);
+            float coreGlow = pow(ndv, 1.6);
+
+            float t = vUv.x;
+            vec3 col;
+
+            if (uPalette > 1.5 && uPalette < 2.5) {
+              // A.T.-FIELD GOLD: Deep Burnt Amber -> Radiant Gold -> White-Hot Core
+              vec3 g1 = vec3(0.95, 0.34, 0.04);
+              vec3 g2 = vec3(1.00, 0.72, 0.14);
+              vec3 g3 = vec3(1.00, 0.96, 0.82);
+              col = t < 0.5 ? mix(g1, g2, t * 2.0) : mix(g2, g3, (t - 0.5) * 2.0);
+            } else if (uPalette > 2.5) {
+              // HOLO-WIRE: Tactical Electric Cyan + MAGI Emerald
+              col = mix(vec3(0.0, 0.9, 1.0), vec3(0.14, 1.0, 0.56), 0.5 + 0.5 * sin(t * 12.0));
+            } else if (uPalette > 0.5) {
+              // RUSSELL-RGB: Classic Optical Spectrum
+              if (uMode < 0.5) {
+                col = t < 0.5 ? mix(vec3(0.95, 0.15, 0.18), vec3(1.0, 0.78, 0.18), t * 2.0) : mix(vec3(1.0, 0.78, 0.18), vec3(1.0, 0.98, 0.92), (t - 0.5) * 2.0);
+              } else {
+                col = t < 0.5 ? mix(vec3(0.96, 0.99, 1.0), vec3(0.12, 0.68, 1.0), t * 2.0) : mix(vec3(0.12, 0.68, 1.0), vec3(0.58, 0.28, 0.98), (t - 0.5) * 2.0);
+              }
+            } else {
+              // NERV-MAGI DEFAULT (Matches HUD 1:1!)
+              if (uMode < 0.5) {
+                // Genero-Active Winding: NERV Crimson -> Phosphor Amber -> Incandescent Ivory
+                vec3 c1 = vec3(1.00, 0.16, 0.12);
+                vec3 c2 = vec3(1.00, 0.55, 0.08);
+                vec3 c3 = vec3(1.00, 0.94, 0.78);
+                col = t < 0.52 ? mix(c1, c2, t / 0.52) : mix(c2, c3, (t - 0.52) / 0.48);
+              } else if (uMode < 1.5) {
+                // Radio-Active Unwinding: Pure White -> Electric LCL Cyan -> Deep Sapphire
+                vec3 c1 = vec3(0.94, 0.99, 1.00);
+                vec3 c2 = vec3(0.00, 0.88, 1.00);
+                vec3 c3 = vec3(0.12, 0.36, 0.96);
+                col = t < 0.45 ? mix(c1, c2, t / 0.45) : mix(c2, c3, (t - 0.45) / 0.55);
+              } else {
+                // Dual Harmonic Bridge
+                vec3 c1 = vec3(1.00, 0.52, 0.08);
+                vec3 c2 = vec3(1.00, 0.96, 0.88);
+                vec3 c3 = vec3(0.00, 0.88, 1.00);
+                col = t < 0.5 ? mix(c1, c2, t * 2.0) : mix(c2, c3, (t - 0.5) * 2.0);
+              }
+            }
+
+            float dir = (uMode < 0.5) ? -1.0 : 1.0;
+            float octFreq = uOctave > 0.5 ? (14.0 + uOctave * 5.2) : 32.0;
+            float wave = 0.5 + 0.5 * sin(t * octFreq + uTime * (3.2 + uOctave * 0.35) * dir + uPhase * 6.2831);
+            float pulse = pow(wave, 5.5) * uPulse;
+
+            if (uLayer < 0.5) {
+              vec3 finalCol = mix(col, vec3(1.0, 0.98, 0.92), 0.45 + clamp(pulse * 0.55, 0.0, 0.55));
+              gl_FragColor = vec4(finalCol * (1.05 + pulse * 0.65) * (0.75 + 0.25 * uBloom), uOpacity);
+            } else if (uLayer < 1.5) {
+              float alpha = uOpacity * (0.20 + fresnel * 0.80 + pulse * 0.25);
+              vec3 finalCol = col * (0.85 + pulse * 0.55) + vec3(1.0, 0.95, 0.85) * fresnel * 0.72;
+              gl_FragColor = vec4(finalCol * (0.78 + 0.22 * uBloom), clamp(alpha, 0.0, 0.95));
+            } else {
+              float alpha = uOpacity * pow(coreGlow, 1.35) * (0.42 + pulse * 0.52) * uBloom * 0.85;
+              gl_FragColor = vec4(col * 1.15, clamp(alpha, 0.0, 0.65));
+            }
+          }
+        `
+      });
+    }
+
+    function createOpticalGlassShader(tintHex, rimHex, baseOpacity = 0.52) {
+      const uniforms = {
+        uTime: { value: 0 }, uPhase: { value: 0.5 }, uTint: { value: new THREE.Color(tintHex) }, uRim: { value: new THREE.Color(rimHex) },
+        uOpacity: { value: baseOpacity }, uBloom: { value: state.vfx.bloom }, uPulse: { value: state.vfx.pulse }, uPalette: { value: getPaletteId() }
+      };
+      shaderUniformsList.push(uniforms);
+      return new THREE.ShaderMaterial({
+        uniforms,
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        clipping: true,
+        clippingPlanes: activeClipPlanes,
+        vertexShader: `
+          #include <common>
+          #include <clipping_planes_pars_vertex>
+          varying vec3 vNormalView;
+          varying vec3 vViewPos;
+          varying vec3 vLocalPos;
+          void main() {
+            vLocalPos = position;
+            vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+            vViewPos = -mvPosition.xyz;
+            vNormalView = normalize(normalMatrix * normal);
+            gl_Position = projectionMatrix * mvPosition;
+            #include <clipping_planes_vertex>
+          }
+        `,
+        fragmentShader: `
+          #include <common>
+          #include <clipping_planes_pars_fragment>
+          uniform float uTime;
+          uniform vec3 uTint;
+          uniform vec3 uRim;
+          uniform float uOpacity;
+          uniform float uBloom;
+          varying vec3 vNormalView;
+          varying vec3 vViewPos;
+          varying vec3 vLocalPos;
+
+          void main() {
+            #include <clipping_planes_fragment>
+            vec3 V = normalize(vViewPos);
+            vec3 N = normalize(vNormalView);
+            float ndv = abs(dot(N, V));
+            float fresnel = pow(1.0 - ndv, 2.4);
+            float r = length(vLocalPos.yz);
+            float caustic = 0.5 + 0.5 * sin(r * 28.0 - uTime * 2.8);
+            float spec = pow(max(dot(reflect(-normalize(vec3(0.6, 0.8, 0.7)), N), V), 0.0), 38.0);
+
+            vec3 col = mix(uTint * 0.48, uRim * 1.35, fresnel);
+            col += uRim * pow(caustic, 5.0) * 0.24;
+            col += vec3(1.0, 0.96, 0.88) * spec * 0.95;
+            float alpha = uOpacity * (0.12 + fresnel * 0.88) + spec * 0.45;
+            gl_FragColor = vec4(col * (0.8 + 0.2 * uBloom), clamp(alpha, 0.0, 0.94));
+          }
+        `
+      });
+    }
+
+    // Multi-Strand Volumetric Optical Spiral + Satellite Harmonic Braid + Travelling Plasma Quanta!
+    const curveTravellers = [];
+    function createVolumetricSpiral(curve, segments, coreR, modeType, targetGroup, opacityMul = 1.0, withBeads = true) {
+      const grp = new THREE.Group();
+      // 1. Razor-sharp Incandescent Core
+      grp.add(new THREE.Mesh(new THREE.TubeGeometry(curve, segments, coreR, 12, false), createFilamentShader(modeType, 0, 0.98 * opacityMul)));
+      // 2. Refractive Fresnel Glass Sheath
+      grp.add(new THREE.Mesh(new THREE.TubeGeometry(curve, Math.floor(segments * 0.72), coreR * 2.4, 14, false), createFilamentShader(modeType, 1, 0.56 * opacityMul)));
+      // 3. Soft Volumetric Additive Bloom Aura
+      grp.add(new THREE.Mesh(new THREE.TubeGeometry(curve, Math.floor(segments * 0.48), coreR * 5.4, 10, false), createFilamentShader(modeType, 2, 0.17 * opacityMul)));
+
+      // 4. Delicate Micro-Harmonic Satellite Filament braided along the curve
+      if (segments >= 160 && opacityMul > 0.5) {
+        const satPts = [];
+        const satSteps = 180;
+        for (let i = 0; i <= satSteps; i++) {
+          const u = i / satSteps;
+          const p = curve.getPointAt(u);
+          const ang = u * Math.PI * 36;
+          const off = coreR * 3.8;
+          satPts.push(new THREE.Vector3(p.x + Math.cos(ang) * off, p.y + Math.sin(ang) * off, p.z + Math.cos(ang + 1.5) * off));
+        }
+        const satGeo = new THREE.BufferGeometry().setFromPoints(satPts);
+        const satMat = new THREE.LineBasicMaterial({
+          color: modeType === 0 ? 0xffb366 : (modeType === 1 ? 0x66f0ff : 0xffe7c2),
+          transparent: true,
+          opacity: 0.42 * opacityMul,
+          blending: THREE.AdditiveBlending,
+          clippingPlanes: activeClipPlanes
+        });
+        grp.add(new THREE.Line(satGeo, satMat));
+      }
+
+      // 5. Travelling Plasma Quanta Nodes riding smoothly along the exact spiral curve
+      if (withBeads && opacityMul > 0.5) {
+        const beadCount = 5;
+        for (let b = 0; b < beadCount; b++) {
+          const spr = new THREE.Sprite(new THREE.SpriteMaterial({
+            map: coreStarTex,
+            color: modeType === 0 ? 0xffaa44 : (modeType === 1 ? 0x33eeff : 0xffffff),
+            transparent: true,
+            opacity: 0.9,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+          }));
+          spr.scale.set(0.55, 0.55, 1);
+          grp.add(spr);
+          curveTravellers.push({ sprite: spr, curve, offset: b / beadCount, dir: modeType === 0 ? -1 : 1, speed: 0.085 });
+        }
+      }
+
+      targetGroup.add(grp);
+      return grp;
+    }
+
+    const worldRoot = new THREE.Group();
+    scene.add(worldRoot);
+    let layerGroups = {}, interactivePickables = [], activeParticleSystem = null, activeDynamicObjects = [];
+
+    function resetModelGroups() {
+      while (worldRoot.children.length > 0) {
+        const child = worldRoot.children[0];
+        child.traverse((obj) => {
+          if (obj.geometry) obj.geometry.dispose();
+          if (obj.material) {
+            if (Array.isArray(obj.material)) obj.material.forEach(m => m.dispose());
+            else obj.material.dispose();
+          }
+        });
+        worldRoot.remove(child);
+      }
+      shaderUniformsList.length = 0;
+      curveTravellers.length = 0;
+      interactivePickables = [];
+      activeDynamicObjects = [];
+      activeParticleSystem = null;
+      layerGroups = {
+        winding: new THREE.Group(), unwinding: new THREE.Group(), cubes: new THREE.Group(),
+        lenses: new THREE.Group(), axes: new THREE.Group(), particles: new THREE.Group(),
+        atfield: new THREE.Group(), core: new THREE.Group()
+      };
+      Object.values(layerGroups).forEach(g => worldRoot.add(g));
+    }
+
+    function applyClippingToMaterials() {
+      activeClipPlanes = state.slice.enabled ? [clipPlane] : [];
+      worldRoot.traverse((obj) => {
+        if (obj.material) {
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          mats.forEach(m => { m.clippingPlanes = activeClipPlanes; m.needsUpdate = true; });
+        }
+      });
+    }
+
+    // Hexagonal A.T.-Field Resonance Rings (Evangelion Signature!)
+    function addATFieldResonanceRings() {
+      const hexRadii = [1.8, 3.2, 4.9, 6.6];
+      hexRadii.forEach((r, idx) => {
+        const pts = [];
+        for (let k = 0; k <= 8; k++) { // Octagonal Evangelion A.T.-Field geometry!
+          const a = (k / 8) * Math.PI * 2 + Math.PI / 8;
+          pts.push(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r));
+        }
+        const geo = new THREE.BufferGeometry().setFromPoints(pts);
+        const mat = new THREE.LineBasicMaterial({
+          color: idx % 2 === 0 ? 0xff8c1a : 0xff4500,
+          transparent: true,
+          opacity: 0.42 - idx * 0.06,
+          blending: THREE.AdditiveBlending,
+          clippingPlanes: activeClipPlanes
+        });
+        const ring = new THREE.Line(geo, mat);
+        ring.rotation.x = idx % 2 === 0 ? 0 : Math.PI / 2;
+        layerGroups.atfield.add(ring);
+        activeDynamicObjects.push({ type: "atPulse", obj: ring, baseScale: 1.0, phaseOff: idx * 1.1 });
+      });
+    }
+
+    // Central Dogma Tactical Holographic Projection Chamber Pedestal & Meridian Calibration Arcs
+    function addHolographicChamberStage(yLevel = -5.85) {
+      const stage = new THREE.Group();
+      stage.position.y = yLevel;
+
+      // Concentric Phosphor-Amber & LCL-Cyan Emitter Rings
+      const rSpecs = [
+        [6.8, 6.88, 0xff8c1a, 0.42],
+        [5.6, 5.65, 0xff8c1a, 0.25],
+        [4.2, 4.24, 0x00e5ff, 0.28],
+        [2.4, 2.44, 0x22ff88, 0.22]
+      ];
+      rSpecs.forEach(([r1, r2, col, op]) => {
+        const mesh = new THREE.Mesh(
+          new THREE.RingGeometry(r1, r2, 128),
+          new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, side: THREE.DoubleSide, depthWrite: false, clippingPlanes: activeClipPlanes })
+        );
+        mesh.rotation.x = -Math.PI / 2;
+        stage.add(mesh);
+      });
+
+      // 72 Precision Azimuth Degree Ticks
+      const tickMat = new THREE.LineBasicMaterial({ color: 0xff8c1a, transparent: true, opacity: 0.42, clippingPlanes: activeClipPlanes });
+      for (let i = 0; i < 72; i++) {
+        const a = (i / 72) * Math.PI * 2;
+        const rIn = i % 6 === 0 ? 6.25 : (i % 3 === 0 ? 6.5 : 6.68);
+        stage.add(new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(Math.cos(a) * rIn, 0, Math.sin(a) * rIn), new THREE.Vector3(Math.cos(a) * 6.88, 0, Math.sin(a) * 6.88)]),
+          tickMat
+        ));
+      }
+
+      // Subtle Hexagonal Floor Projection Grid
+      const hexMat = new THREE.LineBasicMaterial({ color: 0xff8c1a, transparent: true, opacity: 0.11, clippingPlanes: activeClipPlanes });
+      for (let q = -3; q <= 3; q++) {
+        for (let r = -3; r <= 3; r++) {
+          const cx = (q + r * 0.5) * 1.45;
+          const cz = r * 1.26;
+          if (Math.hypot(cx, cz) > 5.8) continue;
+          const hPts = [];
+          for (let k = 0; k <= 6; k++) {
+            const a = (k / 6) * Math.PI * 2;
+            hPts.push(new THREE.Vector3(cx + Math.cos(a) * 0.72, 0, cz + Math.sin(a) * 0.72));
+          }
+          stage.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(hPts), hexMat));
+        }
+      }
+
+      // Soft Volumetric Upward Projection Cone
+      const cone = new THREE.Mesh(
+        new THREE.CylinderGeometry(5.6, 2.2, 5.8, 48, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0xff8c1a, transparent: true, opacity: 0.025, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, clippingPlanes: activeClipPlanes })
+      );
+      cone.position.y = 2.9;
+      stage.add(cone);
+
+      layerGroups.axes.add(stage);
+      activeDynamicObjects.push({ type: "spinY", obj: stage, speed: 0.032 });
+
+      // Outer Orbiting Meridian Calibration Arcs framing the 3D hologram
+      const arcMat = new THREE.MeshBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false, clippingPlanes: activeClipPlanes });
+      const arc1 = new THREE.Mesh(new THREE.TorusGeometry(6.95, 0.012, 8, 96, Math.PI * 0.6), arcMat);
+      arc1.rotation.z = Math.PI * 0.2;
+      const arc2 = new THREE.Mesh(new THREE.TorusGeometry(6.95, 0.012, 8, 96, Math.PI * 0.6), arcMat);
+      arc2.rotation.z = Math.PI * 1.2;
+      const merGrp = new THREE.Group();
+      merGrp.add(arc1, arc2);
+      layerGroups.axes.add(merGrp);
+      activeDynamicObjects.push({ type: "spinY", obj: merGrp, speed: -0.05 });
+    }
+
+    function addStillFulcrumCore(scale = 1.0, yPos = 0) {
+      const coreMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.32 * scale, 36, 36),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, clippingPlanes: activeClipPlanes })
+      );
+      coreMesh.position.y = yPos;
+      coreMesh.userData = { title: "Still Magnetic Light Fulcrum (0)", sub: "Motionless Zero-Point Equilibrium · Center of Compression & Expansion" };
+      interactivePickables.push(coreMesh);
+      layerGroups.core.add(coreMesh);
+
+      const gimbalMat = new THREE.MeshStandardMaterial({
+        color: 0xffb866, metalness: 0.94, roughness: 0.12, envMap: studioEnvMap, clippingPlanes: activeClipPlanes
+      });
+      const g1 = new THREE.Mesh(new THREE.TorusGeometry(0.62 * scale, 0.016 * scale, 12, 64), gimbalMat);
+      const g2 = new THREE.Mesh(new THREE.TorusGeometry(0.84 * scale, 0.012 * scale, 12, 64), gimbalMat);
+      g1.position.y = yPos; g2.position.y = yPos;
+      g1.rotation.x = Math.PI / 3; g2.rotation.y = Math.PI / 4;
+      layerGroups.core.add(g1, g2);
+      activeDynamicObjects.push({ type: "spinXYZ", obj: g1, sx: 0.35, sy: 0.55, sz: 0.12 });
+      activeDynamicObjects.push({ type: "spinXYZ", obj: g2, sx: -0.28, sy: -0.42, sz: 0.22 });
+
+      const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: coreStarTex, color: 0xfff3db, transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false
+      }));
+      halo.scale.set(5.2 * scale, 5.2 * scale, 1);
+      halo.position.y = yPos;
+      layerGroups.core.add(halo);
+      activeDynamicObjects.push({ type: "pulse", obj: halo, baseScale: 5.2 * scale });
+    }
+
+    function addNestedCubeFields(sizes, accentHex = 0xff8c1a, showMirrorPlanes = true) {
+      sizes.forEach((sz, idx) => {
+        const isOuter = idx === sizes.length - 1;
+        const boxGeo = new THREE.BoxGeometry(sz, sz, sz);
+        layerGroups.cubes.add(new THREE.LineSegments(
+          new THREE.EdgesGeometry(boxGeo),
+          new THREE.LineBasicMaterial({ color: isOuter ? accentHex : 0x8a6544, transparent: true, opacity: isOuter ? 0.48 : 0.18, clippingPlanes: activeClipPlanes })
+        ));
+        if (isOuter && showMirrorPlanes) {
+          const planeMat = new THREE.MeshPhysicalMaterial({
+            color: 0xffa84c, transparent: true, opacity: 0.026, roughness: 0.08, metalness: 0.25, envMap: studioEnvMap, side: THREE.DoubleSide, depthWrite: false, clippingPlanes: activeClipPlanes
+          });
+          const p1 = new THREE.Mesh(new THREE.PlaneGeometry(sz, sz), planeMat);
+          const p2 = new THREE.Mesh(new THREE.PlaneGeometry(sz, sz), planeMat); p2.rotation.y = Math.PI / 2;
+          const p3 = new THREE.Mesh(new THREE.PlaneGeometry(sz, sz), planeMat); p3.rotation.x = Math.PI / 2;
+          layerGroups.cubes.add(p1, p2, p3);
+        }
+        boxGeo.dispose();
+      });
+    }
+
+    function addGravityAxes(length = 12.8) {
+      const mat = new THREE.LineBasicMaterial({ color: 0xff8c1a, transparent: true, opacity: 0.28, clippingPlanes: activeClipPlanes });
+      layerGroups.axes.add(
+        new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, -length / 2, 0), new THREE.Vector3(0, length / 2, 0)]), mat),
+        new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-length / 2, 0, 0), new THREE.Vector3(length / 2, 0, 0)]), mat),
+        new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, -length / 2), new THREE.Vector3(0, 0, length / 2)]), mat)
+      );
+      const beam = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.015, 0.015, length * 0.94, 12, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0xffe7c2, transparent: true, opacity: 0.24, blending: THREE.AdditiveBlending, depthWrite: false, clippingPlanes: activeClipPlanes })
+      );
+      layerGroups.axes.add(beam);
+      addHolographicChamberStage(-5.85);
+      addATFieldResonanceRings();
+    }
+
+    function addQuantumParticles(count, patternType) {
+      const positions = new Float32Array(count * 3);
+      const colors = new Float32Array(count * 3);
+      const seeds = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        const t = Math.random(), arm = i % 2 === 0 ? 1 : -1, spd = 0.52 + Math.random() * 0.9;
+        seeds[i * 3] = t; seeds[i * 3 + 1] = arm; seeds[i * 3 + 2] = spd;
+        const c = arm > 0 ? new THREE.Color(0xff8c1a) : new THREE.Color(0x00e5ff);
+        colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+      const points = new THREE.Points(geo, new THREE.PointsMaterial({
+        size: 0.16, map: moteTex, vertexColors: true, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, clippingPlanes: activeClipPlanes
+      }));
+      layerGroups.particles.add(points);
+      activeParticleSystem = { points, seeds, count, patternType };
+    }
+
+    /* -------------------------------------------------------------------------
+       6 CINEMA-GRADE 3D COSMOGONY MODELS
+       ------------------------------------------------------------------------- */
+    function buildUnifiedModel() {
+      addStillFulcrumCore(1.2, 0);
+      addNestedCubeFields([3.9, 7.0, 10.4], 0xff8c1a, true);
+      addGravityAxes(12.8);
+
+      const windPts = [], unwindPts = [];
+      for (let i = 0; i <= 360; i++) {
+        const s = (i / 360) * 2 - 1;
+        const radius = 0.36 + Math.pow(Math.abs(s), 1.12) * 4.85;
+        const y = s * 5.1;
+        const theta = s * 5.5 * Math.PI * 2;
+        windPts.push(new THREE.Vector3(Math.cos(theta) * radius, y, Math.sin(theta) * radius));
+        unwindPts.push(new THREE.Vector3(Math.cos(theta + Math.PI) * radius, -y, Math.sin(theta + Math.PI) * radius));
+      }
+      createVolumetricSpiral(new THREE.CatmullRomCurve3(windPts), 340, 0.028, 0, layerGroups.winding, 1.0, true);
+      createVolumetricSpiral(new THREE.CatmullRomCurve3(unwindPts), 340, 0.028, 1, layerGroups.unwinding, 1.0, true);
+
+      for (let i = 1; i <= 9; i++) {
+        const r = 0.64 + i * 0.5;
+        const isOdd = i % 2 === 1;
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(r, 0.015, 14, 128),
+          new THREE.MeshStandardMaterial({
+            color: isOdd ? 0xff9b33 : 0x00d8ff, emissive: isOdd ? 0x662900 : 0x003344, emissiveIntensity: 0.52,
+            metalness: 0.9, roughness: 0.14, envMap: studioEnvMap, transparent: true, opacity: 0.76, clippingPlanes: activeClipPlanes
+          })
+        );
+        ring.rotation.x = Math.PI / 2;
+        ring.userData = { octave: i, title: `Octave Ring #${i} — ${OCTAVES_DATA[i - 1].master}`, sub: `Amplitude Lock: ${OCTAVES_DATA[i - 1].amplitude}` };
+        layerGroups.lenses.add(ring);
+        interactivePickables.push(ring);
+        activeDynamicObjects.push({ type: "spinY", obj: ring, speed: (isOdd ? 0.22 : -0.22) / (0.5 + i * 0.2) });
+      }
+
+      for (let i = 1; i <= 5; i++) {
+        const dist = 0.8 + i * 0.88;
+        const lensR = 0.25 + i * 0.155;
+        [-1, 1].forEach((side) => {
+          const lensGeo = new THREE.SphereGeometry(lensR, 36, 28); lensGeo.scale(0.22, 1, 1);
+          const lens = new THREE.Mesh(lensGeo, createOpticalGlassShader(side < 0 ? 0x10b981 : 0xff2244, side < 0 ? 0x22ff88 : 0xff7799, 0.58));
+          lens.position.set(side * dist, 0, 0);
+          lens.userData = { title: `Gravity Focus Pair #${i} (${side < 0 ? "MAGI Emerald" : "NERV Crimson"})`, sub: "Refractive Optical Lens focusing light pressure toward the Fulcrum" };
+          layerGroups.lenses.add(lens);
+          interactivePickables.push(lens);
+
+          const bezel = new THREE.Mesh(
+            new THREE.TorusGeometry(lensR, 0.012, 10, 64),
+            new THREE.MeshStandardMaterial({ color: 0xffc478, metalness: 0.92, roughness: 0.15, envMap: studioEnvMap, clippingPlanes: activeClipPlanes })
+          );
+          bezel.rotation.y = Math.PI / 2; bezel.position.set(side * dist, 0, 0);
+          layerGroups.lenses.add(bezel);
+        });
+      }
+
+      addQuantumParticles(3400, "double-cone");
+    }
+
+    function buildTenOctavesModel() {
+      addGravityAxes(13.4);
+      addNestedCubeFields([11.4], 0xff8c1a, false);
+
+      OCTAVES_DATA.forEach((oct, idx) => {
+        const yCenter = oct.yOffset, r = oct.radius * 0.96, segs = 56, dir = idx % 2 === 0 ? 1 : -1;
+        const octPts = [];
+        for (let s = 0; s <= segs; s++) {
+          const u = s / segs, ang = u * Math.PI * 2;
+          octPts.push(new THREE.Vector3(Math.sin(ang) * r * dir, yCenter - u * 0.98, (1 - Math.cos(ang)) * r * 0.56 * dir));
+        }
+        const isHighlighted = state.selectedOctave === 0 || state.selectedOctave === oct.num;
+        createVolumetricSpiral(new THREE.CatmullRomCurve3(octPts), 72, isHighlighted ? 0.026 : 0.013, idx % 2 === 0 ? 0 : 1, idx % 2 === 0 ? layerGroups.winding : layerGroups.unwinding, isHighlighted ? 1.0 : 0.22, isHighlighted && idx % 2 === 0);
+
+        const masterNode = new THREE.Mesh(
+          new THREE.SphereGeometry(isHighlighted ? 0.22 : 0.12, 28, 28),
+          new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: new THREE.Color(oct.color), emissiveIntensity: isHighlighted ? 1.15 : 0.25, metalness: 0.35, roughness: 0.12, envMap: studioEnvMap, clippingPlanes: activeClipPlanes })
+        );
+        masterNode.position.set(0, yCenter, 0);
+        masterNode.userData = { octave: oct.num, title: `Octave ${oct.num} Master-Tone: ${oct.master}`, sub: `Zero-Valence Inert Gas · Next: ${oct.nextMaster}` };
+        layerGroups.axes.add(masterNode);
+        interactivePickables.push(masterNode);
+
+        const ampNode = new THREE.Mesh(
+          new THREE.OctahedronGeometry(isHighlighted ? 0.26 : 0.13, 0),
+          new THREE.MeshStandardMaterial({ color: 0xffa633, emissive: 0xaa4400, emissiveIntensity: isHighlighted ? 1.05 : 0.25, metalness: 0.88, roughness: 0.14, envMap: studioEnvMap, clippingPlanes: activeClipPlanes })
+        );
+        ampNode.position.copy(octPts[Math.floor(segs / 2)]);
+        ampNode.userData = { octave: oct.num, title: `Octave ${oct.num} Lock (4++): ${oct.amplitude}`, sub: oct.elements.slice(0, 6).join(" · ") };
+        layerGroups.lenses.add(ampNode);
+        interactivePickables.push(ampNode);
+        activeDynamicObjects.push({ type: "spinY", obj: ampNode, speed: 0.9 });
+      });
+      addQuantumParticles(2800, "ten-octaves");
+    }
+
+    function buildClockSpringModel() {
+      addStillFulcrumCore(1.22, 0);
+      addNestedCubeFields([2.5, 4.9, 7.5, 10.4], 0xff8c1a, true);
+      addGravityAxes(12.4);
+
+      const ptsW = [], ptsU = [];
+      for (let i = 0; i <= 400; i++) {
+        const u = i / 400, theta = u * 4.5 * Math.PI * 2, r = 0.36 + Math.pow(u, 0.92) * 5.0;
+        const yWave = Math.sin(u * Math.PI * 4) * 0.48 * (1 - u * 0.35);
+        ptsW.push(new THREE.Vector3(Math.cos(theta) * r, yWave, Math.sin(theta) * r));
+        ptsU.push(new THREE.Vector3(Math.cos(theta + Math.PI) * r, -yWave, Math.sin(theta + Math.PI) * r));
+      }
+      const wGrp = createVolumetricSpiral(new THREE.CatmullRomCurve3(ptsW), 360, 0.028, 0, layerGroups.winding, 1.0, true);
+      const uGrp = createVolumetricSpiral(new THREE.CatmullRomCurve3(ptsU), 360, 0.028, 1, layerGroups.unwinding, 1.0, true);
+      activeDynamicObjects.push({ type: "spinY", obj: wGrp, speed: 0.22 });
+      activeDynamicObjects.push({ type: "spinY", obj: uGrp, speed: -0.18 });
+
+      for (let i = 1; i <= 7; i++) {
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(0.73 * i, 0.016, 12, 110),
+          new THREE.MeshStandardMaterial({ color: i > 4 ? 0xff4433 : 0x00e5ff, metalness: 0.88, roughness: 0.16, envMap: studioEnvMap, transparent: true, opacity: 0.65, clippingPlanes: activeClipPlanes })
+        );
+        ring.rotation.x = Math.PI / 2;
+        ring.userData = { octave: i };
+        layerGroups.lenses.add(ring);
+      }
+      const rayMat = new THREE.LineBasicMaterial({ color: 0xff8c1a, transparent: true, opacity: 0.18, clippingPlanes: activeClipPlanes });
+      for (let k = 0; k < 24; k++) {
+        const a = (k / 24) * Math.PI * 2;
+        layerGroups.axes.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(Math.cos(a) * 5.3, 0, Math.sin(a) * 5.3)]), rayMat));
+      }
+      addQuantumParticles(3200, "clock-spring");
+    }
+
+    function buildFusionFociModel() {
+      addStillFulcrumCore(1.08, 0);
+      addNestedCubeFields([10.4], 0xff2a2a, true);
+      addGravityAxes(12.8);
+
+      for (let i = 1; i <= 9; i++) {
+        const r = 0.54 + i * 0.51;
+        const colHex = i % 3 === 0 ? 0x22ff88 : (i % 3 === 1 ? 0xff3366 : 0x524844);
+        const torus = new THREE.Mesh(
+          new THREE.TorusGeometry(r, 0.048, 18, 128),
+          new THREE.MeshStandardMaterial({ color: colHex, emissive: colHex, emissiveIntensity: i % 3 === 2 ? 0.08 : 0.36, metalness: 0.86, roughness: 0.15, envMap: studioEnvMap, transparent: true, opacity: 0.82, clippingPlanes: activeClipPlanes })
+        );
+        torus.userData = { octave: i, title: `Diffraction Wave Shell #${i}`, sub: "Concentric Optical Polarization Ring around Central Fusion Fulcrum" };
+        layerGroups.lenses.add(torus);
+        interactivePickables.push(torus);
+      }
+
+      for (let i = 1; i <= 9; i++) {
+        const xDist = 0.48 + Math.pow(i, 1.18) * 0.37;
+        const lensRadius = 0.16 + Math.pow(i, 1.15) * 0.145;
+        [-1, 1].forEach((side) => {
+          const geo = new THREE.SphereGeometry(lensRadius, 36, 28); geo.scale(0.22, 1.0, 1.0);
+          const isLeft = side < 0;
+          const lens = new THREE.Mesh(geo, createOpticalGlassShader(isLeft ? 0x10b981 : 0xff2255, isLeft ? 0x22ff88 : 0xff7799, 0.65));
+          lens.position.set(side * xDist, 0, 0);
+          lens.userData = { octave: i, title: `Gravity Pole Pair #${i} (${isLeft ? "MAGI Emerald" : "NERV Crimson"})`, sub: "Biconvex Light Lens focusing opposing polarities into the Fusion Fulcrum" };
+          (isLeft ? layerGroups.winding : layerGroups.unwinding).add(lens);
+          interactivePickables.push(lens);
+
+          const bezel = new THREE.Mesh(
+            new THREE.TorusGeometry(lensRadius, 0.012, 10, 64),
+            new THREE.MeshStandardMaterial({ color: isLeft ? 0x88ffbb : 0xff99aa, metalness: 0.9, roughness: 0.15, envMap: studioEnvMap, clippingPlanes: activeClipPlanes })
+          );
+          bezel.rotation.y = Math.PI / 2; bezel.position.set(side * xDist, 0, 0);
+          layerGroups.lenses.add(bezel);
+        });
+      }
+
+      const beamPts = [];
+      for (let k = 0; k <= 220; k++) {
+        const u = k / 220, x = (u * 2 - 1) * 5.35, env = 0.08 + Math.abs(x) * 0.18, a = u * Math.PI * 16;
+        beamPts.push(new THREE.Vector3(x, Math.cos(a) * env, Math.sin(a) * env));
+      }
+      createVolumetricSpiral(new THREE.CatmullRomCurve3(beamPts), 220, 0.022, 2, layerGroups.winding, 0.96, true);
+      addQuantumParticles(2800, "axial-lens");
+    }
+
+    function buildWaveGeometryModel() {
+      addStillFulcrumCore(1.08, 0);
+      addNestedCubeFields([2.2, 4.5, 7.0, 9.6], 0xff8c1a, true);
+      addGravityAxes(12.2);
+
+      [1.1, 2.25, 3.5, 4.8].forEach((rad, idx) => {
+        const sph = new THREE.Mesh(
+          new THREE.SphereGeometry(rad, 48, 36),
+          createOpticalGlassShader(idx % 2 === 0 ? 0xff7700 : 0x00b8e6, idx % 2 === 0 ? 0xffcc66 : 0x66e8ff, 0.25 + (3 - idx) * 0.04)
+        );
+        sph.userData = { octave: idx * 2 + 2, title: `Cube-Bounded Wave Sphere #${idx + 1}`, sub: `Inscribed inside zero-curvature cubic mirror field (R = ${rad.toFixed(1)})` };
+        layerGroups.lenses.add(sph);
+        interactivePickables.push(sph);
+
+        const redArc = new THREE.Mesh(new THREE.TorusGeometry(rad, 0.024, 14, 96, Math.PI), createFilamentShader(0, 0, 0.95));
+        const blueArc = new THREE.Mesh(new THREE.TorusGeometry(rad, 0.024, 14, 96, Math.PI), createFilamentShader(1, 0, 0.95));
+        blueArc.rotation.z = Math.PI;
+        layerGroups.winding.add(redArc);
+        layerGroups.unwinding.add(blueArc);
+        activeDynamicObjects.push({ type: "spinY", obj: redArc, speed: 0.14 * (idx + 1) * 0.45 });
+        activeDynamicObjects.push({ type: "spinY", obj: blueArc, speed: 0.14 * (idx + 1) * 0.45 });
+      });
+
+      const vPts = [];
+      for (let i = 0; i <= 240; i++) {
+        const s = (i / 240) * 2 - 1, r = 0.26 + s * s * 2.45, ang = s * Math.PI * 10;
+        vPts.push(new THREE.Vector3(Math.cos(ang) * r, s * 4.65, Math.sin(ang) * r));
+      }
+      createVolumetricSpiral(new THREE.CatmullRomCurve3(vPts), 240, 0.025, 2, layerGroups.winding, 0.96, true);
+      addQuantumParticles(2800, "double-cone");
+    }
+
+    function buildTwinVorticesModel() {
+      addGravityAxes(12.8);
+      addNestedCubeFields([11.4], 0xff8c1a, false);
+
+      [-2.85, 2.85].forEach((cx, sideIdx) => {
+        const isLeft = sideIdx === 0;
+        const vortexGroup = new THREE.Group();
+        vortexGroup.position.set(cx, -0.85, 0);
+
+        for (let i = 1; i <= 7; i++) {
+          const r = 0.39 * i, isTeal = i % 2 === 1;
+          const band = new THREE.Mesh(
+            new THREE.TorusGeometry(r, 0.084, 16, 96),
+            new THREE.MeshStandardMaterial({ color: isTeal ? 0x00e5cc : 0xff3377, emissive: isTeal ? 0x004440 : 0x660022, emissiveIntensity: 0.48, metalness: 0.78, roughness: 0.18, envMap: studioEnvMap, transparent: true, opacity: 0.88, clippingPlanes: activeClipPlanes })
+          );
+          band.rotation.x = Math.PI / 2; band.position.y = -0.18 * (7 - i) * 0.25;
+          band.userData = { octave: i };
+          vortexGroup.add(band);
+        }
+
+        const spPts = [];
+        for (let k = 0; k <= 180; k++) {
+          const u = k / 180, r = 0.16 + u * 2.7, a = u * Math.PI * 8 * (isLeft ? 1 : -1);
+          spPts.push(new THREE.Vector3(Math.cos(a) * r, (1 - u) * 2.45 - 0.55, Math.sin(a) * r));
+        }
+        createVolumetricSpiral(new THREE.CatmullRomCurve3(spPts), 180, 0.025, isLeft ? 0 : 1, vortexGroup, 0.96, true);
+
+        const pole = new THREE.Mesh(new THREE.SphereGeometry(0.24, 28, 28), new THREE.MeshBasicMaterial({ color: isLeft ? 0xffaa88 : 0x88ffee, clippingPlanes: activeClipPlanes }));
+        pole.userData = { title: isLeft ? "Clockwise Vortex (Genero-Active)" : "Anti-Clockwise Vortex (Radio-Active)", sub: "Twin counter-rotating octave fields bridged by North–South Gravity" };
+        vortexGroup.add(pole);
+        interactivePickables.push(pole);
+
+        (isLeft ? layerGroups.winding : layerGroups.unwinding).add(vortexGroup);
+        activeDynamicObjects.push({ type: "spinY", obj: vortexGroup, speed: isLeft ? 0.5 : -0.5 });
+      });
+
+      const apex = new THREE.Vector3(0, 4.2, 0);
+      addStillFulcrumCore(0.88, 4.2);
+
+      for (let i = -3; i <= 3; i++) {
+        const wingX = i * 1.82;
+        const archPts = [new THREE.Vector3(wingX, -0.85, 0), new THREE.Vector3(wingX * 0.65, 2.4, Math.sin(i) * 0.85), apex];
+        createVolumetricSpiral(new THREE.CatmullRomCurve3(archPts), 54, 0.016, 2, layerGroups.lenses, 0.84, false);
+      }
+      addQuantumParticles(3000, "twin-vortices");
+    }
+
+    function buildActiveModel() {
+      resetModelGroups();
+      if (state.model === "unified") buildUnifiedModel();
+      else if (state.model === "ten-octaves") buildTenOctavesModel();
+      else if (state.model === "clock-spring") buildClockSpringModel();
+      else if (state.model === "fusion-foci") buildFusionFociModel();
+      else if (state.model === "wave-geometry") buildWaveGeometryModel();
+      else if (state.model === "twin-vortices") buildTwinVorticesModel();
+      syncLayerVisibility();
+      applyClippingToMaterials();
+      applyVfxTransforms();
+      applyOctaveHighlight();
+      updateSubtitle();
+    }
+
+    function syncLayerVisibility() {
+      if (!layerGroups.winding) return;
+      layerGroups.winding.visible = state.layers.winding;
+      layerGroups.unwinding.visible = state.layers.unwinding;
+      layerGroups.cubes.visible = state.layers.cubes;
+      layerGroups.lenses.visible = state.layers.lenses;
+      layerGroups.axes.visible = state.layers.axes;
+      layerGroups.particles.visible = state.layers.particles;
+      layerGroups.atfield.visible = state.layers.atfield;
+    }
+
+    function applyVfxTransforms() {
+      // Exploded view & Spiral Tension Morph
+      const exp = state.vfx.explode / 100; // 0..1
+      const ten = state.vfx.tension;       // 0.55..1.55
+      if (layerGroups.winding) {
+        layerGroups.winding.scale.set(ten, 1 / Math.sqrt(ten), ten);
+        layerGroups.winding.position.y = exp * 2.4;
+      }
+      if (layerGroups.unwinding) {
+        layerGroups.unwinding.scale.set(ten, 1 / Math.sqrt(ten), ten);
+        layerGroups.unwinding.position.y = -exp * 2.4;
+      }
+      if (layerGroups.cubes) {
+        const cs = 1 + exp * 0.35;
+        layerGroups.cubes.scale.set(cs, cs, cs);
+      }
+      if (layerGroups.lenses) {
+        const ls = 1 + exp * 0.28;
+        layerGroups.lenses.scale.set(ls, ls, ls);
+      }
+      renderer.toneMappingExposure = 0.85 + state.vfx.bloom * 0.32;
+    }
+
+    function updateSubtitle() {
+      const subtitles = {
+        "unified": "UNIFIED COSMOGONY // CUBE-SPHERE",
+        "ten-octaves": "PLATE-04 // 10 OCTAVES OF LIGHT",
+        "clock-spring": "PLATE-03 // COSMIC CLOCK SPRING",
+        "fusion-foci": "PLATE-01 // 9 GRAVITY LENS FOCI",
+        "wave-geometry": "PLATE-02 // CUBE-BOUNDED SPHERES",
+        "twin-vortices": "PLATE-05 // TWIN COUNTER-VORTICES"
+      };
+      document.getElementById("active-mode-subtitle").textContent = subtitles[state.model] || "";
+    }
+
+    /* =========================================================================
+       ZOOMED-OUT BREATHING ORBIT, FREE-FLY KEYBOARD & 8 CROSS-VIEW PROJECTIONS
+       ========================================================================= */
+    function getResponsiveRadius(baseR, isCore) {
+      if (isCore) return baseR;
+      const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
+      // Automatically pull camera back on portrait / narrow Canvas viewports so horizontal framing never feels zoomed-in
+      const aspectComp = aspect < 1.45 ? Math.min(2.15, 1.45 / Math.max(aspect, 0.45)) : 1.0;
+      return Math.min(62, baseR * aspectComp);
+    }
+
+    const INITIAL_RADIUS = getResponsiveRadius(25.5, false);
+
+    const orbit = {
+      theta: 0.72, phi: 1.14, radius: INITIAL_RADIUS,
+      targetTheta: 0.72, targetPhi: 1.14, targetRadius: INITIAL_RADIUS,
+      lookAt: new THREE.Vector3(0, -0.2, 0), targetLookAt: new THREE.Vector3(0, -0.2, 0),
+      dragging: false, panning: false, lastX: 0, lastY: 0,
+      pinchDist: 0, pinchMidX: 0, pinchMidY: 0
+    };
+
+    const VIEW_PRESETS = {
+      iso:        { theta: 0.72, phi: 1.14, radius: 25.5, lookAt: [0, -0.2, 0], label: "ISOMETRIC 3D" },
+      polar:      { theta: 0.0,  phi: 0.05, radius: 24.0, lookAt: [0, 0, 0],    label: "POLAR AXIS" },
+      equatorial: { theta: 0.0,  phi: Math.PI / 2, radius: 24.5, lookAt: [0, 0, 0], label: "EQUATORIAL EDGE" },
+      axial:      { theta: Math.PI / 2, phi: Math.PI / 2, radius: 23.8, lookAt: [0, 0, 0], label: "LENS / INERTIA" },
+      diagonal:   { theta: Math.PI / 4, phi: 0.955, radius: 25.2, lookAt: [0, 0, 0], label: "CUBE DIAG 45°" },
+      slice:      { theta: 0.65, phi: 1.05, radius: 23.2, lookAt: [0, 0, 0], label: "SLICE SECTION" },
+      core:       { theta: 0.3,  phi: 1.48, radius: 2.9,  lookAt: [0, 0, 0], label: "FULCRUM CORE" },
+      vortex:     { theta: 0.0,  phi: 1.32, radius: 24.2, lookAt: [0, 0.2, 0], label: "VORTEX PROFILE" }
+    };
+
+    function syncZoomUI() {
+      const clamped = Math.max(2.2, Math.min(65, orbit.targetRadius));
+      orbit.targetRadius = clamped;
+      const sl = document.getElementById("slider-cam-dist");
+      if (sl) sl.value = clamped.toFixed(1);
+      const vl = document.getElementById("val-cam-dist");
+      if (vl) vl.textContent = `${clamped.toFixed(1)}U`;
+    }
+    syncZoomUI();
+
+    function setCameraView(viewId) {
+      const p = VIEW_PRESETS[viewId];
+      if (!p) return;
+      state.view = viewId;
+      orbit.targetTheta = p.theta; orbit.targetPhi = p.phi;
+      orbit.targetRadius = getResponsiveRadius(p.radius, viewId === "core");
+      orbit.targetLookAt.set(p.lookAt[0], p.lookAt[1], p.lookAt[2]);
+      syncZoomUI();
+
+      if (viewId === "slice" && !state.slice.enabled) {
+        state.slice.enabled = true;
+        document.getElementById("toggle-slice-plane").checked = true;
+        updateSlicePlane();
+        if (!state.leftOpen) { state.leftOpen = true; syncPanels(); }
+      }
+      document.querySelectorAll(".view-btn").forEach(btn => btn.classList.toggle("active", btn.dataset.view === viewId));
+      document.getElementById("tel-view").textContent = p.label;
+    }
+
+    // Unified Multi-Touch Pointer Events (1-finger Orbit, 2-finger Pinch-to-Zoom + 2-finger Pan) + Trackpad/Wheel Zoom
+    const domEl = renderer.domElement;
+    const activePointers = new Map();
+
+    function getTwoPointerMetrics() {
+      const pts = Array.from(activePointers.values());
+      const dx = pts[0].x - pts[1].x;
+      const dy = pts[0].y - pts[1].y;
+      return {
+        dist: Math.hypot(dx, dy),
+        midX: (pts[0].x + pts[1].x) * 0.5,
+        midY: (pts[0].y + pts[1].y) * 0.5
+      };
+    }
+
+    domEl.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "touch") e.preventDefault();
+      try { domEl.setPointerCapture(e.pointerId); } catch (_) {}
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (activePointers.size === 1) {
+        orbit.dragging = true;
+        orbit.panning = (e.button === 2 || e.shiftKey);
+        orbit.lastX = e.clientX;
+        orbit.lastY = e.clientY;
+        orbit.pinchDist = 0;
+      } else if (activePointers.size === 2) {
+        orbit.dragging = true;
+        const m = getTwoPointerMetrics();
+        orbit.pinchDist = m.dist;
+        orbit.pinchMidX = m.midX;
+        orbit.pinchMidY = m.midY;
+      }
+    });
+
+    domEl.addEventListener("pointermove", (e) => {
+      if (activePointers.has(e.pointerId)) {
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+      if (activePointers.size === 0) {
+        handleRaycastHover(e);
+        return;
+      }
+      if (e.pointerType === "touch") e.preventDefault();
+
+      if (activePointers.size === 2) {
+        const m = getTwoPointerMetrics();
+        if (orbit.pinchDist > 4 && m.dist > 4) {
+          // Multiplicative smooth pinch-to-zoom (feels native like iOS / Blender / Three.js OrbitControls)
+          const ratio = orbit.pinchDist / m.dist;
+          orbit.targetRadius = Math.max(2.2, Math.min(65, orbit.targetRadius * ratio));
+          syncZoomUI();
+
+          // Simultaneous subtle 2-finger pan
+          const panScale = orbit.radius * 0.0012;
+          orbit.targetLookAt.x -= (m.midX - orbit.pinchMidX) * panScale;
+          orbit.targetLookAt.y += (m.midY - orbit.pinchMidY) * panScale;
+        }
+        orbit.pinchDist = m.dist;
+        orbit.pinchMidX = m.midX;
+        orbit.pinchMidY = m.midY;
+      } else if (activePointers.size === 1 && orbit.dragging) {
+        const dx = e.clientX - orbit.lastX;
+        const dy = e.clientY - orbit.lastY;
+        orbit.lastX = e.clientX;
+        orbit.lastY = e.clientY;
+        if (orbit.panning) {
+          const panScale = orbit.radius * 0.0014;
+          orbit.targetLookAt.x -= dx * panScale;
+          orbit.targetLookAt.y += dy * panScale;
+        } else {
+          orbit.targetTheta -= dx * 0.0072;
+          orbit.targetPhi = Math.max(0.04, Math.min(Math.PI - 0.04, orbit.targetPhi - dy * 0.0072));
+        }
+      }
+    });
+
+    function releasePointer(e) {
+      activePointers.delete(e.pointerId);
+      if (activePointers.size === 1) {
+        const rem = Array.from(activePointers.values())[0];
+        orbit.lastX = rem.x;
+        orbit.lastY = rem.y;
+        orbit.pinchDist = 0;
+        orbit.panning = false;
+      } else if (activePointers.size === 0) {
+        orbit.dragging = false;
+        orbit.panning = false;
+        orbit.pinchDist = 0;
+      }
+    }
+    domEl.addEventListener("pointerup", releasePointer);
+    domEl.addEventListener("pointercancel", releasePointer);
+    domEl.addEventListener("lostpointercapture", releasePointer);
+
+    // Prevent browser native pinch-zoom on iOS/Android touchscreens & Safari gesture events
+    domEl.addEventListener("touchstart", (e) => { if (e.touches.length >= 2) e.preventDefault(); }, { passive: false });
+    domEl.addEventListener("touchmove", (e) => { if (e.touches.length >= 2) e.preventDefault(); }, { passive: false });
+
+    let lastGestureScale = 1.0;
+    domEl.addEventListener("gesturestart", (e) => { e.preventDefault(); lastGestureScale = e.scale || 1.0; }, { passive: false });
+    domEl.addEventListener("gesturechange", (e) => {
+      e.preventDefault();
+      const sc = e.scale || 1.0;
+      if (sc > 0.01) {
+        orbit.targetRadius = Math.max(2.2, Math.min(65, orbit.targetRadius * (lastGestureScale / sc)));
+        syncZoomUI();
+        lastGestureScale = sc;
+      }
+    }, { passive: false });
+
+    domEl.addEventListener("contextmenu", (e) => e.preventDefault());
+    domEl.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      // Boost trackpad pinch (ctrlKey) so two-finger laptop pinch feels responsive & buttery smooth
+      const mult = e.ctrlKey ? 0.065 : 0.018;
+      orbit.targetRadius = Math.max(2.2, Math.min(65, orbit.targetRadius + e.deltaY * mult));
+      syncZoomUI();
+    }, { passive: false });
+    domEl.addEventListener("dblclick", () => { setCameraView("iso"); showToast("CAM COORDINATES RESET"); });
+
+    // Wire tactile +/- Zoom buttons
+    document.getElementById("btn-zoom-in").addEventListener("click", () => {
+      orbit.targetRadius = Math.max(2.2, orbit.targetRadius * 0.82);
+      syncZoomUI();
+    });
+    document.getElementById("btn-zoom-out").addEventListener("click", () => {
+      orbit.targetRadius = Math.min(65, orbit.targetRadius * 1.22);
+      syncZoomUI();
+    });
+
+    // Free-Fly Keyboard Controls (WASD pan, Q/E elevate, Space play/pause, 1-6 models)
+    const keysPressed = {};
+    window.addEventListener("keydown", (e) => {
+      const target = e.target;
+      if (target instanceof HTMLElement && (
+        target.isContentEditable ||
+        target.matches("input, select, textarea, button, a, [role='button']")
+      )) return;
+      keysPressed[e.key.toLowerCase()] = true;
+      if (e.code === "Space") { e.preventDefault(); document.getElementById("btn-play-pause").click(); }
+      const modelMap = { "1": "unified", "2": "ten-octaves", "3": "clock-spring", "4": "fusion-foci", "5": "wave-geometry", "6": "twin-vortices" };
+      if (modelMap[e.key]) { selectModel(modelMap[e.key]); showToast(`MODEL 0${e.key} ENGAGED`); }
+    });
+    window.addEventListener("keyup", (e) => { keysPressed[e.key.toLowerCase()] = false; });
+    window.addEventListener("blur", () => {
+      Object.keys(keysPressed).forEach((key) => { keysPressed[key] = false; });
+    });
+
+    function processKeyboardFly(dt) {
+      const spd = 7.5 * dt;
+      if (keysPressed["w"] || keysPressed["arrowup"]) orbit.targetLookAt.z -= spd;
+      if (keysPressed["s"] || keysPressed["arrowdown"]) orbit.targetLookAt.z += spd;
+      if (keysPressed["a"] || keysPressed["arrowleft"]) orbit.targetLookAt.x -= spd;
+      if (keysPressed["d"] || keysPressed["arrowright"]) orbit.targetLookAt.x += spd;
+      if (keysPressed["q"]) orbit.targetLookAt.y -= spd;
+      if (keysPressed["e"]) orbit.targetLookAt.y += spd;
+    }
+
+    /* =========================================================================
+       3D RAYCASTING & CROSS-SECTION SLICER
+       ========================================================================= */
+    const raycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
+    const tooltipEl = document.getElementById("hover-tooltip");
+    const tooltipTitle = document.getElementById("tooltip-title");
+    const tooltipSub = document.getElementById("tooltip-sub");
+
+    function handleRaycastHover(e) {
+      if (orbit.dragging) { tooltipEl.classList.remove("visible"); return; }
+      const rect = domEl.getBoundingClientRect();
+      if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) { tooltipEl.classList.remove("visible"); return; }
+      pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNdc, camera);
+      const hits = raycaster.intersectObjects(interactivePickables, false);
+      if (hits.length > 0 && hits[0].object.userData && hits[0].object.userData.title) {
+        tooltipTitle.textContent = hits[0].object.userData.title;
+        tooltipSub.textContent = hits[0].object.userData.sub || "";
+        tooltipEl.style.left = `${e.clientX}px`; tooltipEl.style.top = `${e.clientY}px`;
+        tooltipEl.classList.add("visible");
+      } else { tooltipEl.classList.remove("visible"); }
+    }
+
+    domEl.addEventListener("click", (e) => {
+      const rect = domEl.getBoundingClientRect();
+      pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNdc, camera);
+      const hits = raycaster.intersectObjects(interactivePickables, false);
+      if (hits.length > 0 && hits[0].object.userData) {
+        const d = hits[0].object.userData;
+        if (d.octave) { selectOctave(d.octave); showToast(`LOCKED OCTAVE ${d.octave}: ${OCTAVES_DATA[d.octave - 1].master.toUpperCase()}`); }
+        else if (d.title) showToast(d.title.toUpperCase());
+      }
+    });
+
+    function updateSlicePlane() {
+      const val = (state.slice.depth / 100) * 5.8;
+      if (state.slice.axis === "x") { clipPlane.normal.set(-1, 0, 0); slicePlaneGroup.rotation.set(0, Math.PI / 2, 0); slicePlaneGroup.position.set(val, 0, 0); }
+      else if (state.slice.axis === "y") { clipPlane.normal.set(0, -1, 0); slicePlaneGroup.rotation.set(Math.PI / 2, 0, 0); slicePlaneGroup.position.set(0, val, 0); }
+      else { clipPlane.normal.set(0, 0, -1); slicePlaneGroup.rotation.set(0, 0, 0); slicePlaneGroup.position.set(0, 0, val); }
+      clipPlane.constant = val;
+      slicePlaneGroup.visible = state.slice.enabled;
+      applyClippingToMaterials();
+    }
+
+    /* =========================================================================
+       ANIMATION LOOP & LIVE TELEMETRY
+       ========================================================================= */
+    const clock = new THREE.Clock();
+    let elapsedTotal = 0;
+
+    function updateTelemetryFromPhase() {
+      const p = state.phase;
+      let toneText = "0 INERT REST", polarity = "ZERO-REST", motion = "EQUILIBRIUM";
+      let badgeStyle = "mono text-[9px] px-1.5 py-0.5 bg-white/10 text-[#ffe7c2] border border-white/30";
+      if (p >= 6 && p < 44) {
+        const step = p < 18 ? "1+" : (p < 31 ? "2+" : "3+");
+        toneText = `${step} COMPRESSION`; polarity = "GENERO +"; motion = "CENTRIPETAL WIND";
+        badgeStyle = "mono text-[9px] px-1.5 py-0.5 bg-[#ff2a2a]/25 text-[#ff6655] border border-[#ff2a2a]/60";
+      } else if (p >= 44 && p <= 56) {
+        toneText = "4++ AMPLITUDE"; polarity = "LOCK 4++"; motion = "FUSION FULCRUM";
+        badgeStyle = "mono text-[9px] px-1.5 py-0.5 bg-[#ff8c1a]/25 text-[#ff8c1a] border border-[#ff8c1a]/65";
+      } else if (p > 56 && p <= 94) {
+        const step = p < 69 ? "3−" : (p < 82 ? "2−" : "1−");
+        toneText = `${step} EXPANSION`; polarity = "RADIO −"; motion = "CENTRIFUGAL UNWIND";
+        badgeStyle = "mono text-[9px] px-1.5 py-0.5 bg-[#00e5ff]/20 text-[#00e5ff] border border-[#00e5ff]/60";
+      }
+
+      document.getElementById("tel-tone").textContent = toneText;
+      const badge = document.getElementById("telemetry-polarity-badge");
+      badge.textContent = polarity; badge.className = badgeStyle;
+      document.getElementById("tel-motion").textContent = motion;
+      document.getElementById("spectrum-marker").style.left = `${p}%`;
+
+      if (state.selectedOctave === 0) {
+        document.getElementById("tel-octave").textContent = "ALL (01–10)";
+        document.getElementById("tel-master").textContent = "ALPHANON → OMEGANON";
+        document.getElementById("tel-amp").textContent = "CARBON (5TH)";
+      } else {
+        const oct = OCTAVES_DATA[state.selectedOctave - 1];
+        document.getElementById("tel-octave").textContent = `OCTAVE 0${oct.num}`.replace("010", "10");
+        document.getElementById("tel-master").textContent = `${oct.master.toUpperCase()} → ${oct.nextMaster.toUpperCase()}`;
+        document.getElementById("tel-amp").textContent = oct.amplitude.toUpperCase();
+      }
+    }
+
+    function animateParticles(dt) {
+      if (!activeParticleSystem || !state.layers.particles) return;
+      const { points, seeds, count, patternType } = activeParticleSystem;
+      const posAttr = points.geometry.attributes.position;
+      const arr = posAttr.array;
+
+      for (let i = 0; i < count; i++) {
+        let t = seeds[i * 3];
+        const arm = seeds[i * 3 + 1], spd = seeds[i * 3 + 2];
+        t = (t + dt * 0.13 * spd * state.speed * (arm > 0 ? -1 : 1) + 1) % 1;
+        seeds[i * 3] = t;
+
+        if (patternType === "double-cone") {
+          const s = t * 2 - 1, r = (0.32 + Math.pow(Math.abs(s), 1.1) * 4.9) * state.vfx.tension;
+          const theta = s * 11 * Math.PI + (arm < 0 ? Math.PI : 0) + elapsedTotal * 0.32;
+          arr[i * 3] = Math.cos(theta) * r; arr[i * 3 + 1] = s * 5.1 * arm; arr[i * 3 + 2] = Math.sin(theta) * r;
+        } else if (patternType === "clock-spring") {
+          const theta = t * 9 * Math.PI + (arm < 0 ? Math.PI : 0) + elapsedTotal * 0.25 * arm, r = (0.35 + t * 5.05) * state.vfx.tension;
+          arr[i * 3] = Math.cos(theta) * r; arr[i * 3 + 1] = Math.sin(t * Math.PI * 4) * 0.38 * arm; arr[i * 3 + 2] = Math.sin(theta) * r;
+        } else if (patternType === "axial-lens") {
+          const x = (t * 2 - 1) * 5.35 * arm, env = 0.12 + Math.abs(x) * 0.24, a = t * Math.PI * 18 + elapsedTotal * 1.3;
+          arr[i * 3] = x; arr[i * 3 + 1] = Math.cos(a) * env; arr[i * 3 + 2] = Math.sin(a) * env;
+        } else if (patternType === "twin-vortices") {
+          const cx = arm > 0 ? -2.85 : 2.85, r = 0.2 + t * 2.65, a = t * Math.PI * 10 * arm + elapsedTotal * 0.75 * arm;
+          arr[i * 3] = cx + Math.cos(a) * r; arr[i * 3 + 1] = (1 - t) * 2.5 - 0.85; arr[i * 3 + 2] = Math.sin(a) * r;
+        } else {
+          const y = 4.8 - t * 9.8, r = 0.68 + t * 4.55, a = t * Math.PI * 20 + elapsedTotal * 0.38;
+          arr[i * 3] = Math.sin(a) * r * arm * 0.75; arr[i * 3 + 1] = y; arr[i * 3 + 2] = Math.cos(a) * r * 0.55;
+        }
+      }
+      posAttr.needsUpdate = true;
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const rawDt = Math.min(clock.getDelta(), 0.05);
+      const dt = state.playing ? rawDt : 0;
+      elapsedTotal += dt * state.speed;
+
+      processKeyboardFly(rawDt);
+
+      if (state.playing && state.phaseAuto) {
+        state.phase = (state.phase + dt * 10.5 * state.speed) % 100;
+        document.getElementById("phase-slider").value = state.phase.toFixed(1);
+        updateTelemetryFromPhase();
+        if (state.audioEnabled) updateAudioHarmonics();
+      }
+
+      const phaseNorm = state.phase / 100;
+      const palId = getPaletteId();
+      for (let i = 0; i < shaderUniformsList.length; i++) {
+        const u = shaderUniformsList[i];
+        u.uTime.value = elapsedTotal;
+        u.uPhase.value = phaseNorm;
+        if (u.uBloom) u.uBloom.value = state.vfx.bloom;
+        if (u.uPulse) u.uPulse.value = state.vfx.pulse;
+        if (u.uPalette) u.uPalette.value = palId;
+        if (u.uOctave) u.uOctave.value = state.selectedOctave;
+      }
+      if (octaveReticle.visible) {
+        octaveReticle.rotation.y += rawDt * 0.65;
+        const rp = 1.0 + 0.025 * Math.sin(elapsedTotal * 5.0);
+        octaveReticle.scale.x = octaveReticle.userData.targetScale * rp;
+        octaveReticle.scale.z = octaveReticle.userData.targetScale * rp;
+      }
+
+      // Move plasma quanta beads smoothly along spiral curves
+      for (let i = 0; i < curveTravellers.length; i++) {
+        const tr = curveTravellers[i];
+        const u = ((tr.offset + elapsedTotal * tr.speed * tr.dir) % 1 + 1) % 1;
+        tr.sprite.position.copy(tr.curve.getPointAt(u));
+        const sc = 0.42 + 0.24 * state.vfx.bloom;
+        tr.sprite.scale.set(sc, sc, 1);
+      }
+
+      for (let i = 0; i < activeDynamicObjects.length; i++) {
+        const item = activeDynamicObjects[i];
+        if (item.type === "spinY") item.obj.rotation.y += dt * item.speed * state.speed;
+        else if (item.type === "spinXYZ") {
+          item.obj.rotation.x += dt * item.sx * state.speed;
+          item.obj.rotation.y += dt * item.sy * state.speed;
+          item.obj.rotation.z += dt * item.sz * state.speed;
+        } else if (item.type === "pulse") {
+          const s = item.baseScale * (0.92 + 0.12 * Math.sin(elapsedTotal * 2.2)) * (0.75 + 0.25 * state.vfx.bloom);
+          item.obj.scale.set(s, s, 1);
+        } else if (item.type === "atPulse") {
+          item.obj.rotation.y += dt * 0.12 * state.speed;
+          const sc = 0.96 + 0.08 * Math.sin(elapsedTotal * 1.6 + item.phaseOff);
+          item.obj.scale.set(sc, sc, sc);
+        }
+      }
+
+      animateParticles(dt);
+      drawHudOscilloscope(elapsedTotal);
+
+      if (state.layers.autorotate && !orbit.dragging && state.playing && state.view !== "polar" && state.view !== "equatorial") {
+        orbit.targetTheta += rawDt * 0.12 * state.speed;
+      }
+      orbit.theta += (orbit.targetTheta - orbit.theta) * 0.085;
+      orbit.phi += (orbit.targetPhi - orbit.phi) * 0.085;
+      orbit.radius += (orbit.targetRadius - orbit.radius) * 0.085;
+      orbit.lookAt.lerp(orbit.targetLookAt, 0.085);
+
+      camera.position.x = orbit.lookAt.x + orbit.radius * Math.sin(orbit.phi) * Math.sin(orbit.theta);
+      camera.position.y = orbit.lookAt.y + orbit.radius * Math.cos(orbit.phi);
+      camera.position.z = orbit.lookAt.z + orbit.radius * Math.sin(orbit.phi) * Math.cos(orbit.theta);
+      camera.lookAt(orbit.lookAt);
+
+      const azmDeg = (((orbit.theta * 180) / Math.PI) % 360 + 360) % 360;
+      const elvDeg = 90 - (orbit.phi * 180) / Math.PI;
+      document.getElementById("hud-azm").textContent = `${azmDeg.toFixed(1).padStart(5, "0")}°`;
+      document.getElementById("hud-elv").textContent = `${elvDeg >= 0 ? "+" : ""}${elvDeg.toFixed(1)}°`;
+      document.getElementById("hud-dst").textContent = `${orbit.radius.toFixed(1)}U`;
+
+      starField.rotation.y += rawDt * 0.005;
+      renderer.render(scene, camera);
+    }
+
+    /* =========================================================================
+       MAGI ARCHIVE / ENCYCLOPEDIA DRAWER RENDERING
+       ========================================================================= */
+    const encContent = document.getElementById("enc-content");
+
+    function escapeHTML(value) {
+      return String(value).replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        "\"": "&quot;",
+        "'": "&#39;"
+      })[char]);
+    }
+
+    function renderEncyclopediaTab() {
+      if (state.activeTab === "theory") {
+        const q = state.searchQuery.trim().toLowerCase();
+        const filtered = THEORY_ENTRIES.filter(e => !q || e.title.toLowerCase().includes(q) || e.body.toLowerCase().includes(q) || e.code.toLowerCase().includes(q));
+        encContent.innerHTML = `
+          <div role="note" class="mono text-[10px] leading-relaxed text-[#ffe7c2] bg-[#ff8c1a]/10 border border-[#ff8c1a]/35 p-2.5">
+            HISTORICAL MODEL: this visualization presents Walter Russell’s ideas and is not a statement of established scientific consensus.
+          </div>
+          <div class="relative">
+            <input id="theory-search" type="search" value="${escapeHTML(state.searchQuery)}" aria-label="Search historical theory entries" placeholder="QUERY MAGI DATABASE..." class="w-full bg-black/65 border border-[#ff8c1a]/35 pl-8 pr-3 py-1.5 mono text-[11px] text-[#ffe7c2] placeholder-[#a68256] outline-none focus:border-[#ff8c1a]" />
+            <i data-lucide="search" class="w-3.5 h-3.5 text-[#ff8c1a] absolute left-2.5 top-1/2 -translate-y-1/2"></i>
+          </div>
+          <div class="space-y-2.5">
+            ${filtered.map(item => `
+              <article class="bg-black/50 border border-[#ff8c1a]/25 p-3 hover:border-[#ff8c1a]/70 transition-colors">
+                <div class="flex items-center justify-between gap-2 mb-1">
+                  <span class="mono text-[9.5px] text-[#22ff88] tracking-widest">${item.code} // HISTORICAL MODEL</span>
+                  <button data-jump-model="${item.model}" data-jump-view="${item.view}" class="jump-3d-btn mono text-[10px] text-[#00e5ff] hover:text-white">SYNC 3D ↗</button>
+                </div>
+                <h3 class="condensed text-[16px] font-bold uppercase text-[#ffe7c2] leading-snug mb-1">${item.title}</h3>
+                <p class="text-[11.5px] leading-relaxed text-[#d4b895]">${item.body}</p>
+              </article>
+            `).join("")}
+            ${filtered.length === 0 ? `<div class="mono text-center text-xs text-[#a68256] py-6">NO MATCHING RECORDS IN MAGI.</div>` : ""}
+          </div>
+        `;
+        const searchInput = document.getElementById("theory-search");
+        if (searchInput) {
+          searchInput.addEventListener("input", (e) => {
+            state.searchQuery = e.target.value;
+            renderEncyclopediaTab();
+            const restored = document.getElementById("theory-search");
+            if (restored) { restored.focus(); restored.setSelectionRange(restored.value.length, restored.value.length); }
+          });
+        }
+        encContent.querySelectorAll(".jump-3d-btn").forEach(btn => btn.addEventListener("click", () => { selectModel(btn.dataset.jumpModel); setCameraView(btn.dataset.jumpView); }));
+      } else if (state.activeTab === "octaves") {
+        encContent.innerHTML = `
+          <div class="mono text-[10px] text-[#ff8c1a] bg-black/50 border border-[#ff8c1a]/30 p-2.5">
+            SOURCE: PLATE-04 (THE UNIVERSAL ONE, 1926). SELECT ANY OCTAVE TO ISOLATE ITS 3D WAVE LOOP.
+          </div>
+          <div class="space-y-2">
+            ${OCTAVES_DATA.map(o => `
+              <button data-pick-oct="${o.num}" class="oct-card w-full text-left p-2.5 border transition-colors ${state.selectedOctave === o.num ? "bg-[#ff8c1a]/20 border-[#ff8c1a]" : "bg-black/50 border-[#ff8c1a]/25 hover:border-[#ff8c1a]/65"}">
+                <div class="flex items-center justify-between mb-0.5">
+                  <span class="condensed text-[15px] font-bold uppercase text-[#ffe7c2]">OCTAVE ${o.num} // <span class="text-[#ff8c1a]">${o.master}</span></span>
+                  <span class="mono text-[9.5px] text-[#00e5ff]">→ ${o.nextMaster.toUpperCase()}</span>
+                </div>
+                <div class="mono text-[9.5px] text-[#22ff88] mb-1">4++ LOCK: ${o.amplitude.toUpperCase()}</div>
+                <p class="text-[11px] text-[#d4b895] leading-snug mb-1.5">${o.summary}</p>
+                <div class="mono text-[9px] text-[#a68256]">${o.elements.slice(0, 7).join(" · ")}${o.elements.length > 7 ? ` +${o.elements.length - 7}` : ""}</div>
+              </button>
+            `).join("")}
+          </div>
+        `;
+        encContent.querySelectorAll(".oct-card").forEach(card => {
+          card.addEventListener("click", () => {
+            const num = parseInt(card.dataset.pickOct, 10);
+            if (state.model !== "ten-octaves") selectModel("ten-octaves");
+            selectOctave(state.selectedOctave === num ? 0 : num);
+            renderEncyclopediaTab();
+          });
+        });
+      } else if (state.activeTab === "views") {
+        encContent.innerHTML = `
+          <div class="mono text-[10px] text-[#00e5ff] bg-black/50 border border-[#00e5ff]/30 p-2.5">
+            8 TACTICAL CAMERA PROJECTIONS ISOLATING EVERY CROSS-SECTION OF THE WAVE-OCTAVE SPIRAL.
+          </div>
+          <div class="space-y-2">
+            ${CROSS_VIEWS_DATA.map(v => `
+              <div class="p-2.5 border ${state.view === v.id ? "bg-[#00e5ff]/15 border-[#00e5ff]" : "bg-black/50 border-[#ff8c1a]/25"}">
+                <div class="flex items-center justify-between gap-2 mb-0.5">
+                  <h3 class="condensed text-[15px] font-bold uppercase text-[#ffe7c2]">${v.name}</h3>
+                  <button data-goto-view="${v.id}" class="goto-view-btn tac-btn chamfer-sm px-2.5 py-0.5 mono text-[9.5px] ${state.view === v.id ? "active" : ""}">ENGAGE</button>
+                </div>
+                <div class="mono text-[9.5px] text-[#ff8c1a] mb-1">${v.plateRef}</div>
+                <p class="text-[11px] text-[#d4b895] leading-relaxed">${v.desc}</p>
+              </div>
+            `).join("")}
+          </div>
+        `;
+        encContent.querySelectorAll(".goto-view-btn").forEach(btn => btn.addEventListener("click", () => { setCameraView(btn.dataset.gotoView); renderEncyclopediaTab(); }));
+      } else if (state.activeTab === "plates") {
+        encContent.innerHTML = `
+          <div class="mono text-[10px] text-[#ff8c1a] bg-black/50 border border-[#ff8c1a]/30 p-2.5">
+            5 ORIGINAL WALTER RUSSELL ARCHIVAL PLATES. CLICK TO ZOOM OR SYNC LIVE 3D PROJECTION.
+          </div>
+          <div class="space-y-3.5">
+            ${ARCHIVAL_PLATES.map(pl => `
+              <figure class="bg-black/55 border border-[#ff8c1a]/30 overflow-hidden">
+                <div class="relative aspect-[16/10] bg-black cursor-pointer open-lightbox-btn group overflow-hidden" data-plate-id="${pl.id}">
+                  <img src="${pl.src}" alt="${pl.title}" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                  <span class="absolute bottom-2 right-2 px-2 py-0.5 bg-black/85 border border-[#ff8c1a]/60 mono text-[9.5px] text-[#ff8c1a]">ZOOM ↗</span>
+                </div>
+                <figcaption class="p-3">
+                  <div class="flex justify-between mono text-[9.5px] text-[#22ff88]"><span>${pl.num}</span><span class="text-[#a68256]">${pl.year}</span></div>
+                  <h3 class="condensed text-[16px] font-bold uppercase text-[#ffe7c2] mt-0.5">${pl.title}</h3>
+                  <p class="text-[11px] text-[#d4b895] mt-1 leading-relaxed">${pl.desc}</p>
+                  <button data-sync-model="${pl.model}" data-sync-view="${pl.view}" class="sync-plate-btn tac-btn active chamfer-sm mt-2.5 w-full py-1.5 mono text-[10.5px] uppercase">LOAD 3D MODEL</button>
+                </figcaption>
+              </figure>
+            `).join("")}
+          </div>
+        `;
+        encContent.querySelectorAll(".open-lightbox-btn").forEach(el => el.addEventListener("click", () => openPlateLightbox(el.dataset.plateId)));
+        encContent.querySelectorAll(".sync-plate-btn").forEach(btn => btn.addEventListener("click", () => { selectModel(btn.dataset.syncModel); setCameraView(btn.dataset.syncView); showToast("3D PROJECTION SYNCHRONIZED"); }));
+      }
+      refreshIcons();
+    }
+
+    /* =========================================================================
+       LIGHTBOX & ALL INTERACTIVE CONTROLS WIRING
+       ========================================================================= */
+    let currentLightboxPlate = null;
+    let lightboxReturnFocus = null;
+    let closePeriodicTable = () => {};
+    function closePlateLightbox() {
+      document.getElementById("plate-lightbox").classList.add("hidden");
+      const returnFocus = lightboxReturnFocus;
+      lightboxReturnFocus = null;
+      if (returnFocus?.isConnected) returnFocus.focus();
+    }
+    function openPlateLightbox(plateId) {
+      const pl = ALL_ARCHIVAL_PLATES.find(p => p.id === plateId);
+      if (!pl) return;
+      currentLightboxPlate = pl;
+      lightboxReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      document.getElementById("lb-title").textContent = pl.title;
+      document.getElementById("lb-meta").textContent = `${pl.num} // ${pl.year} // ${pl.subtitle}`;
+      document.getElementById("lb-img").src = pl.src;
+      document.getElementById("lb-desc").textContent = pl.desc;
+      document.getElementById("plate-lightbox").classList.remove("hidden");
+      requestAnimationFrame(() => document.getElementById("lb-close")?.focus());
+    }
+
+    document.getElementById("lb-close").addEventListener("click", closePlateLightbox);
+    document.getElementById("plate-lightbox").addEventListener("click", (e) => { if (e.target.id === "plate-lightbox") closePlateLightbox(); });
+    document.getElementById("plate-lightbox").addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        closePlateLightbox();
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const dialog = document.getElementById("plate-lightbox");
+      const focusable = [...dialog.querySelectorAll("button:not([disabled]), a[href], [tabindex='0']")];
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    });
+    document.getElementById("lb-sync-3d").addEventListener("click", () => {
+      if (!currentLightboxPlate) return;
+      selectModel(currentLightboxPlate.model); setCameraView(currentLightboxPlate.view);
+      const isPeriodicTablePlate = currentLightboxPlate.id === "plate-6" || currentLightboxPlate.id === "plate-7";
+      closePlateLightbox();
+      if (isPeriodicTablePlate) closePeriodicTable();
+      showToast(`LOADED ${currentLightboxPlate.num}`);
+    });
+
+    function selectModel(modelId) {
+      state.model = modelId;
+      document.querySelectorAll(".model-btn").forEach(b => b.classList.toggle("active", b.dataset.model === modelId));
+      document.getElementById("mobile-model-select").value = modelId;
+      buildActiveModel();
+    }
+
+    function applyOctaveHighlight() {
+      const octNum = state.selectedOctave;
+      const banner = document.getElementById("octave-lock-banner");
+
+      if (octNum === 0) {
+        octaveReticle.visible = false;
+        if (banner) banner.classList.add("hidden");
+      } else {
+        const oct = OCTAVES_DATA[octNum - 1];
+        if (banner) {
+          document.getElementById("oct-banner-head").textContent = `OCTAVE ${String(oct.num).padStart(2, "0")} // ${oct.master.toUpperCase()} → ${oct.nextMaster.toUpperCase()}`;
+          document.getElementById("oct-banner-lock").textContent = `4++ ${oct.amplitude.toUpperCase()}`;
+          document.getElementById("oct-banner-elems").textContent = oct.elements.join(" · ");
+          banner.classList.remove("hidden");
+        }
+
+        // Position & size the 3D Holographic Octave Target Lock Reticle for the active model
+        octaveReticle.visible = true;
+        const octColor = new THREE.Color(oct.color);
+        retRingMain.material.color.copy(octColor);
+        retGlowDisc.material.color.copy(octColor);
+        octaveReticle.rotation.set(0, octaveReticle.rotation.y, 0);
+
+        if (state.model === "ten-octaves") {
+          const sc = (oct.radius * 0.96) / 2.5;
+          octaveReticle.position.set(0, oct.yOffset - 0.45, 0);
+          octaveReticle.userData.targetScale = sc;
+          octaveReticle.scale.set(sc, 1, sc);
+        } else if (state.model === "fusion-foci") {
+          const r = 0.54 + Math.min(octNum, 9) * 0.51;
+          const sc = r / 2.5;
+          octaveReticle.position.set(0, 0, 0);
+          octaveReticle.rotation.x = Math.PI / 2;
+          octaveReticle.userData.targetScale = sc;
+          octaveReticle.scale.set(sc, 1, sc);
+        } else {
+          // Unified, Clock Spring, Cube-Sphere, Twin Vortices: concentric octave radius
+          const r = 0.64 + Math.min(octNum, 10) * 0.48;
+          const sc = r / 2.5;
+          octaveReticle.position.set(0, 0, 0);
+          octaveReticle.userData.targetScale = sc;
+          octaveReticle.scale.set(sc, 1, sc);
+        }
+      }
+
+      // Highlight matching octave meshes & softly dim non-matching octave meshes across ALL 6 models
+      worldRoot.traverse((obj) => {
+        if (!obj.isMesh || !obj.userData || typeof obj.userData.octave !== "number") return;
+        const mat = obj.material;
+        if (!mat || Array.isArray(mat)) return;
+        if (obj.userData.baseOpacity === undefined) obj.userData.baseOpacity = mat.opacity !== undefined ? mat.opacity : 0.8;
+        if (obj.userData.baseEmissive === undefined && mat.emissiveIntensity !== undefined) obj.userData.baseEmissive = mat.emissiveIntensity;
+
+        if (octNum === 0) {
+          mat.opacity = obj.userData.baseOpacity;
+          if (mat.emissiveIntensity !== undefined) mat.emissiveIntensity = obj.userData.baseEmissive;
+        } else {
+          const match = obj.userData.octave === octNum || (octNum === 10 && obj.userData.octave === 9);
+          mat.opacity = match ? 1.0 : Math.max(0.12, obj.userData.baseOpacity * 0.2);
+          if (mat.emissiveIntensity !== undefined) {
+            mat.emissiveIntensity = match ? Math.max(1.4, (obj.userData.baseEmissive || 0.4) * 2.6) : 0.05;
+          }
+        }
+        mat.needsUpdate = true;
+      });
+    }
+
+    function selectOctave(octNum) {
+      state.selectedOctave = octNum;
+      document.querySelectorAll(".oct-pill").forEach(p => p.classList.toggle("active", parseInt(p.dataset.oct, 10) === octNum));
+      if (state.model === "ten-octaves") {
+        buildActiveModel();
+        orbit.targetLookAt.set(0, octNum > 0 ? OCTAVES_DATA[octNum - 1].yOffset * 0.72 : 0, 0);
+      } else {
+        applyOctaveHighlight();
+      }
+      updateTelemetryFromPhase();
+      if (state.audioEnabled) updateAudioHarmonics();
+      if (octNum > 0) {
+        const oct = OCTAVES_DATA[octNum - 1];
+        showToast(`OCTAVE ${octNum} LOCKED // ${oct.master.toUpperCase()} · ${oct.amplitude.toUpperCase()}`);
+      } else {
+        showToast("ALL 10 OCTAVES ACTIVE");
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast-msg");
+      el.textContent = `>> ${msg}`;
+      el.classList.remove("hidden-toast");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add("hidden-toast"), 2200);
+    }
+
+    // Left Console Tab Switcher (TELEMETRY vs 3D ENGINE VFX)
+    document.querySelectorAll(".left-tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.leftTab = btn.dataset.leftTab;
+        document.querySelectorAll(".left-tab-btn").forEach(b => b.classList.toggle("active", b.dataset.leftTab === state.leftTab));
+        document.getElementById("left-tab-telemetry").classList.toggle("hidden", state.leftTab !== "telemetry");
+        document.getElementById("left-tab-engine").classList.toggle("hidden", state.leftTab !== "engine");
+      });
+    });
+
+    // Shader Color Palette Switcher
+    document.querySelectorAll(".palette-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.palette = btn.dataset.palette;
+        document.querySelectorAll(".palette-btn").forEach(b => b.classList.toggle("active", b.dataset.palette === state.palette));
+        buildActiveModel();
+        showToast(`SHADER PROFILE: ${state.palette.toUpperCase()}`);
+      });
+    });
+
+    // Advanced 3D Engine Sliders
+    document.getElementById("slider-cam-dist").addEventListener("input", (e) => {
+      orbit.targetRadius = parseFloat(e.target.value);
+      document.getElementById("val-cam-dist").textContent = `${orbit.targetRadius.toFixed(1)}U`;
+    });
+    document.getElementById("slider-cam-fov").addEventListener("input", (e) => {
+      state.vfx.fov = parseInt(e.target.value, 10);
+      camera.fov = state.vfx.fov;
+      camera.updateProjectionMatrix();
+      document.getElementById("val-cam-fov").textContent = `${state.vfx.fov}°`;
+      document.getElementById("hud-fov").textContent = `${state.vfx.fov}°`;
+    });
+    document.getElementById("slider-bloom").addEventListener("input", (e) => {
+      state.vfx.bloom = parseFloat(e.target.value);
+      document.getElementById("val-bloom").textContent = `${state.vfx.bloom.toFixed(2)}x`;
+      applyVfxTransforms();
+    });
+    document.getElementById("slider-explode").addEventListener("input", (e) => {
+      state.vfx.explode = parseInt(e.target.value, 10);
+      document.getElementById("val-explode").textContent = `${state.vfx.explode}%`;
+      applyVfxTransforms();
+    });
+    document.getElementById("slider-tension").addEventListener("input", (e) => {
+      state.vfx.tension = parseFloat(e.target.value);
+      document.getElementById("val-tension").textContent = `${state.vfx.tension.toFixed(2)}x`;
+      applyVfxTransforms();
+    });
+    document.getElementById("slider-pulse").addEventListener("input", (e) => {
+      state.vfx.pulse = parseFloat(e.target.value);
+      document.getElementById("val-pulse").textContent = `${state.vfx.pulse.toFixed(2)}x`;
+    });
+
+    document.getElementById("btn-reset-vfx").addEventListener("click", () => {
+      state.palette = "nerv";
+      state.vfx = { bloom: 1.25, explode: 0, tension: 1.0, pulse: 1.0, fov: 40 };
+      camera.fov = 40; camera.updateProjectionMatrix();
+      document.getElementById("slider-cam-fov").value = 40; document.getElementById("val-cam-fov").textContent = "40°"; document.getElementById("hud-fov").textContent = "40°";
+      document.getElementById("slider-bloom").value = 1.25; document.getElementById("val-bloom").textContent = "1.25x";
+      document.getElementById("slider-explode").value = 0; document.getElementById("val-explode").textContent = "0%";
+      document.getElementById("slider-tension").value = 1.0; document.getElementById("val-tension").textContent = "1.00x";
+      document.getElementById("slider-pulse").value = 1.0; document.getElementById("val-pulse").textContent = "1.00x";
+      document.querySelectorAll(".palette-btn").forEach(b => b.classList.toggle("active", b.dataset.palette === "nerv"));
+      setCameraView("iso");
+      buildActiveModel();
+      showToast("3D VFX ENGINE RESET TO DEFAULTS");
+    });
+
+    // High-Res 3D Snapshot Export
+    document.getElementById("btn-snapshot").addEventListener("click", () => {
+      renderer.render(scene, camera);
+      const url = renderer.domElement.toDataURL("image/png");
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `walter-russell-${state.model}-${state.view}.png`;
+      a.click();
+      showToast("3D HOLOGRAM SNAPSHOT SAVED");
+    });
+
+    document.querySelectorAll(".model-btn").forEach(btn => btn.addEventListener("click", () => selectModel(btn.dataset.model)));
+    document.getElementById("mobile-model-select").addEventListener("change", (e) => selectModel(e.target.value));
+    document.querySelectorAll(".view-btn").forEach(btn => btn.addEventListener("click", () => setCameraView(btn.dataset.view)));
+    document.querySelectorAll(".oct-pill").forEach(btn => btn.addEventListener("click", () => selectOctave(parseInt(btn.dataset.oct, 10))));
+
+    document.querySelectorAll(".enc-tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        state.activeTab = tab.dataset.tab;
+        document.querySelectorAll(".enc-tab").forEach(t => t.classList.toggle("active", t.dataset.tab === state.activeTab));
+        renderEncyclopediaTab();
+      });
+    });
+
+    document.getElementById("btn-play-pause").addEventListener("click", () => {
+      state.playing = !state.playing;
+      document.getElementById("play-label").textContent = state.playing ? "ACTIVE" : "HALTED";
+      document.getElementById("play-icon").setAttribute("data-lucide", state.playing ? "pause" : "play");
+      refreshIcons();
+    });
+
+    document.getElementById("speed-slider").addEventListener("input", (e) => {
+      state.speed = parseFloat(e.target.value);
+      document.getElementById("speed-val").textContent = `${state.speed.toFixed(1)}x`;
+    });
+
+    document.getElementById("phase-slider").addEventListener("input", (e) => {
+      state.phase = parseFloat(e.target.value);
+      state.phaseAuto = false;
+      document.getElementById("phase-auto").checked = false;
+      updateTelemetryFromPhase();
+      if (state.audioEnabled) updateAudioHarmonics();
+    });
+    document.getElementById("phase-auto").addEventListener("change", (e) => { state.phaseAuto = e.target.checked; });
+
+    ["winding", "unwinding", "cubes", "lenses", "axes", "particles", "atfield", "autorotate"].forEach(key => {
+      const el = document.getElementById(`layer-${key}`);
+      if (el) el.addEventListener("change", (e) => { state.layers[key] = e.target.checked; syncLayerVisibility(); });
+    });
+
+    document.getElementById("toggle-slice-plane").addEventListener("change", (e) => {
+      state.slice.enabled = e.target.checked;
+      updateSlicePlane();
+      showToast(state.slice.enabled ? `SLICE PLANE ENGAGED (${state.slice.axis.toUpperCase()})` : "SLICE PLANE DISENGAGED");
+    });
+    document.querySelectorAll(".slice-axis-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.slice.axis = btn.dataset.sliceAxis;
+        document.querySelectorAll(".slice-axis-btn").forEach(b => b.classList.toggle("active", b.dataset.sliceAxis === state.slice.axis));
+        if (!state.slice.enabled) { state.slice.enabled = true; document.getElementById("toggle-slice-plane").checked = true; }
+        updateSlicePlane();
+      });
+    });
+    document.getElementById("slice-depth-slider").addEventListener("input", (e) => {
+      state.slice.depth = parseInt(e.target.value, 10);
+      document.getElementById("slice-depth-val").textContent = `${state.slice.depth}%`;
+      if (!state.slice.enabled) { state.slice.enabled = true; document.getElementById("toggle-slice-plane").checked = true; }
+      updateSlicePlane();
+    });
+
+    const drawerEl = document.getElementById("encyclopedia-drawer");
+    const leftPanelEl = document.getElementById("left-panel");
+    const btnDrawer = document.getElementById("btn-toggle-drawer");
+    const btnLeft = document.getElementById("btn-toggle-left");
+
+    function syncPanels() {
+      drawerEl.classList.toggle("closed", !state.drawerOpen);
+      leftPanelEl.classList.toggle("collapsed", !state.leftOpen);
+      btnDrawer.classList.toggle("active", state.drawerOpen);
+      btnLeft.classList.toggle("active", state.leftOpen);
+      btnDrawer.setAttribute("aria-expanded", String(state.drawerOpen));
+      btnLeft.setAttribute("aria-expanded", String(state.leftOpen));
+      const playButton = document.getElementById("btn-play-pause");
+      playButton.classList.toggle("active", state.playing);
+      document.getElementById("play-label").textContent = state.playing ? "ACTIVE" : "HALTED";
+      document.getElementById("play-icon").setAttribute("data-lucide", state.playing ? "pause" : "play");
+    }
+    btnDrawer.addEventListener("click", () => { state.drawerOpen = !state.drawerOpen; syncPanels(); });
+    btnLeft.addEventListener("click", () => { state.leftOpen = !state.leftOpen; syncPanels(); });
+
+    document.getElementById("btn-reset-cam").addEventListener("click", () => { setCameraView("iso"); showToast("CAM COORDINATES RESET"); });
+
+    document.getElementById("btn-audio").addEventListener("click", () => {
+      if (!initAudio()) {
+        showToast("WEB AUDIO IS NOT SUPPORTED IN THIS BROWSER");
+        return;
+      }
+      state.audioEnabled = !state.audioEnabled;
+      document.getElementById("audio-icon").setAttribute("data-lucide", state.audioEnabled ? "volume-2" : "volume-x");
+      document.getElementById("btn-audio").classList.toggle("active", state.audioEnabled);
+      refreshIcons();
+      updateAudioHarmonics();
+      showToast(state.audioEnabled ? "HARMONIC SYNTH ONLINE" : "HARMONIC SYNTH MUTED");
+    });
+
+    let periodicSplitRequested = false;
+    function updateRendererViewport() {
+      const useSplit = periodicSplitRequested && window.innerWidth >= 1024;
+      const panelWidth = Math.min(1440, Math.max(600, window.innerWidth * 0.52));
+      const width = useSplit ? Math.max(1, Math.round(window.innerWidth - panelWidth)) : window.innerWidth;
+      document.body.classList.toggle("periodic-split-open", useSplit);
+      renderer.setSize(width, window.innerHeight);
+      camera.aspect = width / window.innerHeight;
+      camera.updateProjectionMatrix();
+    }
+    function setPeriodicSceneSplit(enabled) {
+      periodicSplitRequested = Boolean(enabled);
+      updateRendererViewport();
+    }
+    window.addEventListener("resize", updateRendererViewport);
+
+    const periodicTable = initPeriodicTable({
+      selectModel,
+      selectOctave,
+      setSplitScene: setPeriodicSceneSplit,
+      setCrossSection: ({ view, axis, depth, octave, enabled }) => {
+        selectModel("ten-octaves");
+        state.slice.axis = axis;
+        state.slice.depth = Math.max(-100, Math.min(100, Number(depth) || 0));
+        state.slice.enabled = enabled;
+        const sliceToggle = document.getElementById("toggle-slice-plane");
+        const depthSlider = document.getElementById("slice-depth-slider");
+        const depthValue = document.getElementById("slice-depth-val");
+        if (sliceToggle) sliceToggle.checked = enabled;
+        if (depthSlider) depthSlider.value = String(state.slice.depth);
+        if (depthValue) depthValue.textContent = `${state.slice.depth}%`;
+        document.querySelectorAll(".slice-axis-btn").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.sliceAxis === axis);
+        });
+        updateSlicePlane();
+        selectOctave(octave);
+        setCameraView(view);
+      },
+      showToast,
+      initAudio,
+      getAudioContext: () => audioCtx,
+      refreshIcons,
+      openPlate: openPlateLightbox
+    });
+    closePeriodicTable = periodicTable.close;
+
+    /* =========================================================================
+       INIT
+       ========================================================================= */
+    syncPanels();
+    buildActiveModel();
+    updateTelemetryFromPhase();
+    renderEncyclopediaTab();
+    refreshIcons();
+    animate();
+  </script>
+</body>
+</html>

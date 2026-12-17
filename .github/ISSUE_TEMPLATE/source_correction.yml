@@ -1,0 +1,36 @@
+name: Source or transcription correction
+description: Suggest a correction with evidence from a cited source.
+title: "[Source correction]: "
+labels: ["source-review"]
+body:
+  - type: textarea
+    id: location
+    attributes:
+      label: Record or plate
+      description: Identify the record, label, or region of the chart.
+    validations:
+      required: true
+  - type: textarea
+    id: current
+    attributes:
+      label: Current representation
+    validations:
+      required: true
+  - type: textarea
+    id: proposed
+    attributes:
+      label: Proposed correction
+    validations:
+      required: true
+  - type: input
+    id: citation
+    attributes:
+      label: Source citation or stable link
+      description: Include the work, page or figure, edition, and link when available.
+    validations:
+      required: true
+  - type: textarea
+    id: rights
+    attributes:
+      label: Rights or license details for new material
+      description: State the source and license before attaching a new image or transcription.
