@@ -3,6 +3,8 @@
   <h1>Walter Russell’s Octave Spiral</h1>
   <p><strong>An interactive, source-aware exploration of a historical wave-octave model.</strong></p>
   <p>Six 3D views · Eight camera projections · Ten octave layers · 125 searchable chart records</p>
+  <p><a href="https://OctaveSpiral.replit.app"><strong>Open the complete interactive app →</strong></a></p>
+  <p>The full experience is live in your browser now—no installation required. This repository is for exploring, inspecting, and running the source yourself.</p>
 </div>
 
 > This project documents Walter Russell’s historical model. It does not present that model as modern scientific consensus or as a replacement for established chemistry and physics.
