@@ -11,13 +11,27 @@
 
 The 3D atlas connects the model’s visual language to its historical charts. Drag to orbit, use the view controls to inspect the model, and open the periodic table to explore the source-ordered records.
 
+### Live 3D field and periodic-table tour
+
+This 25 fps recording follows the running app through the ten-octave spiral, source-ordered element table, tone matrix, and live X, Y, and Z clipping planes.
+
+![25 fps live-app tour of the ten-octave spiral, interactive periodic table, tone matrix, and X, Y, and Z cross-sections](docs/media/field-tour.gif)
+
+### Eight camera projections
+
+This 25 fps recording moves through all eight camera projections using the app’s live controls and eased 3D camera.
+
+![25 fps live-app tour of the isometric, polar, equatorial, axial, diagonal, slice, core, and vortex camera projections](docs/media/projection-tour.gif)
+
+Every animation frame comes from the running 3D renderer at a fixed 40 ms step. The tours use no duplicated frames or slideshow timing.
+
 | Interactive stepped-wave table | Interactive tone matrix |
 | --- | --- |
 | ![Searchable historical element records arranged on the source-derived stepped wave](docs/media/periodic-table.jpg) | ![Source records arranged in the interactive tone matrix](docs/media/tone-matrix.jpg) |
 
 ![Live 3D cross-section controls for camera projection, plane axis, and depth](docs/media/cross-sections.png)
 
-The screenshots show the app interface, not the archival plates. The historical scans are shown separately in the app’s plate gallery and are documented in [Asset credits and scope](ASSET-CREDITS.md).
+The screenshots and GIF tours capture the app interface; the archival scans remain separate source files, are shown in the app’s plate gallery, and are documented in [Asset credits and scope](ASSET-CREDITS.md).
 
 Mobile layout: ![Periodic-table controls at phone width](docs/media/mobile-table.png)
 
@@ -84,7 +98,7 @@ src/periodic-elements.json    Structured historical chart records
 src/periodic-table.css        Periodic-table and responsive layout styles
 src/experience.css            Tailwind entry and site styles
 public/plates/                Separate archival and reference image files
-docs/media/                   README screenshots and architecture diagram
+docs/media/                   README screenshots, tour GIFs, and architecture diagram
 tests/                        Source and asset integrity checks
 ```
 
