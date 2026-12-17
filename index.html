@@ -2593,17 +2593,41 @@
     });
 
     let periodicSplitRequested = false;
+    let periodicFullTableRequested = false;
+    let periodicSplitReversed = false;
+    let periodicPanelWidth = 0;
     function updateRendererViewport() {
-      const useSplit = periodicSplitRequested && window.innerWidth >= 1024;
-      const panelWidth = Math.min(1440, Math.max(600, window.innerWidth * 0.52));
-      const width = useSplit ? Math.max(1, Math.round(window.innerWidth - panelWidth)) : window.innerWidth;
+      const desktop = window.innerWidth >= 1024;
+      const useFullTable = periodicSplitRequested && periodicFullTableRequested && desktop;
+      const useSplit = periodicSplitRequested && !periodicFullTableRequested && desktop;
+      if (desktop && periodicSplitRequested && !useFullTable) {
+        const minimum = 360;
+        const maximum = Math.max(minimum, window.innerWidth - 320);
+        if (!periodicPanelWidth) periodicPanelWidth = window.innerWidth * 0.52;
+        periodicPanelWidth = Math.round(Math.min(maximum, Math.max(minimum, periodicPanelWidth)));
+        document.body.style.setProperty("--pt-panel-width", `${periodicPanelWidth}px`);
+      } else {
+        document.body.style.removeProperty("--pt-panel-width");
+      }
       document.body.classList.toggle("periodic-split-open", useSplit);
+      document.body.classList.toggle("periodic-full-table", useFullTable);
+      document.body.classList.toggle("periodic-split-reversed", useSplit && periodicSplitReversed);
+      const width = useSplit
+        ? Math.max(1, Math.round(window.innerWidth - periodicPanelWidth))
+        : useFullTable
+          ? 1
+          : window.innerWidth;
       renderer.setSize(width, window.innerHeight);
       camera.aspect = width / window.innerHeight;
       camera.updateProjectionMatrix();
     }
-    function setPeriodicSceneSplit(enabled) {
+    function setPeriodicSceneSplit(enabled, layout) {
       periodicSplitRequested = Boolean(enabled);
+      periodicFullTableRequested = Boolean(layout?.fullTable);
+      periodicSplitReversed = Boolean(layout?.reversed);
+      if (Number.isFinite(layout?.panelWidth) && layout.panelWidth > 0) {
+        periodicPanelWidth = layout.panelWidth;
+      }
       updateRendererViewport();
     }
     window.addEventListener("resize", updateRendererViewport);

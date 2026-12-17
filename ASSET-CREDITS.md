@@ -18,10 +18,17 @@ This file separates project-authored code from historical and third-party materi
 | `public/plates/periodic-1936-radial.jpeg` | User-supplied scan whose caption identifies “Figure 177” and 1936. | Photographer, publication, and permission are not recorded here. |
 | `public/plates/periodic-derived-color.jpeg` | User-supplied modern color chart describing itself as based on Russell’s chart. | Creator, publication, and permission are not recorded here. |
 | `public/plates/periodic-ten-octave-photo.jpeg` | User-supplied photograph of a ten-octave chart. | Photographer, publication, and permission are not recorded here. |
+| `public/plates/periodic-structure-of-the-atom.jpeg` | User-supplied scan titled “Structure of the Atom”; its text describes spiral motion and charging/discharging orbits. | Creator, publication, and permission are not recorded here. |
+| `public/plates/periodic-cubical-arrangement.gif` | User-supplied animated cube/octave chart with a ©Dale Pond 2007 credit printed in the image. | Source, attribution terms, and reuse permission are not independently verified. |
+| `public/plates/periodic-radial-element-chart.png` | User-supplied dense radial element and octave chart. | Creator, publication, date, and permission are not recorded here. |
+| `public/plates/periodic-fourth-fifth-sixth-octaves.jpeg` | User-supplied radial chart labeled for the fourth, fifth, and sixth octaves. | Creator, publication, date, and permission are not recorded here. |
+| `public/plates/periodic-radial-color-chart.jpeg` | User-supplied color rendition of a radial periodicity chart. | Creator, publication, date, and permission are not recorded here. |
 
 The five JPEGs `plate-1.jpg` through `plate-5.jpg` are separate files. This keeps the source readable and makes the image-license boundary explicit without changing the original image bytes or appearance.
 
-The five user-supplied reference files were copied into the app without edits. Their presence documents the materials used for comparison; it is not a statement that the project owns the underlying charts or photographs.
+The five newly supplied reference files were copied into the app without edits. The newly uploaded `IMG_0065` radial chart matches `periodic-1936-radial.jpeg` byte-for-byte and is not duplicated. These files document the materials used for comparison; their presence does not mean the project owns the underlying charts or photographs.
+
+The UI screenshots and GIF tours in `docs/media/` are project captures, not source plates. Some show reference scans inside the app; to the extent those captures reproduce a scan, they follow the same unresolved rights status as that underlying image and are not included in the MIT grant.
 
 ## Source-derived material
 

@@ -11,7 +11,7 @@
 
 ## Explore the interface
 
-The 3D atlas connects the model’s visual language to its historical charts. Drag to orbit, use the view controls to inspect the model, and open the periodic table to explore the source-ordered records.
+The 3D atlas connects the model’s visual language to its historical charts. Drag to orbit, use the view controls to inspect the model, and open the periodic table to explore the source-ordered records alongside the supplied reference scans.
 
 ### Live 3D field and periodic-table tour
 
@@ -31,11 +31,19 @@ Every animation frame comes from the running 3D renderer at a fixed 40 ms step. 
 | --- | --- |
 | ![Searchable historical element records arranged on the source-derived stepped wave](docs/media/periodic-table.jpg) | ![Source records arranged in the interactive tone matrix](docs/media/tone-matrix.jpg) |
 
-![Live 3D cross-section controls for camera projection, plane axis, and depth](docs/media/cross-sections.png)
+### Adjustable workspace and live source comparison
 
-The screenshots and GIF tours capture the app interface; the archival scans remain separate source files, are shown in the app’s plate gallery, and are documented in [Asset credits and scope](ASSET-CREDITS.md).
+| Adjustable 3D and table split | Full-screen periodic table |
+| --- | --- |
+| ![The 3D model remains live beside the source-linked cross-section studio](docs/media/cross-section-studio.jpg) | ![The periodic table fills the screen with its record inspector beside it](docs/media/full-table.jpg) |
 
-Mobile layout: ![Periodic-table controls at phone width](docs/media/mobile-table.png)
+![Source-chart gallery with live-comparison actions](docs/media/source-reference-gallery.jpg)
+![The cross-section studio compares the live selected record with its unchanged animated cubical reference scan](docs/media/cross-section-source.jpg)
+![Mobile cross-section studio with source selector, playback controls, and sound-on state](docs/media/mobile-table.png)
+
+The screenshots and GIF tours capture the running app interface; the archival scans remain separate source files, are shown unchanged in the app’s plate gallery, and are documented in [Asset credits and scope](ASSET-CREDITS.md).
+
+The responsive screenshot uses an iPad-portrait viewport.
 
 ## What you can do
 
@@ -43,9 +51,11 @@ Mobile layout: ![Periodic-table controls at phone width](docs/media/mobile-table
 - Orbit, pan, zoom, isolate octaves, adjust visual layers, and inspect live X, Y, or Z clipping planes.
 - Play or pause the source-order sweep; enable **SOUND ON** to hear a synthesized model tone for each record as it passes.
 - Search and filter all 125 source records, switch between the source-derived wave and matrix layouts, and inspect individual records.
-- Compare the interactive visualization with seven table-specific reference plates and five other archival plates.
+- Compare the interactive model with 12 table-specific source charts, including radial, spiral, octave-cycle, and cubical references.
+- Resize the desktop 3D/table split, swap which side holds the table, or expand the table to fill the screen.
+- Double-click or double-tap the phase, amplitude, or speed slider to restore its documented default.
 - Use keyboard navigation and reduced-motion preferences in the element table.
-- Inspect the supplied scans without redrawing their geometry.
+- Open any reference scan unchanged, or compare it in the cross-section studio with its linked camera view and selected octave.
 
 Audio tones are synthesized interface illustrations. They are not measurements or evidence of physical resonance.
 
@@ -56,8 +66,10 @@ Audio tones are synthesized interface illustrations. They are not measurements o
 | 3D models | Unified, ten-octave, clock-spring, gravity-foci, cube-field, and twin-vortex views |
 | Camera projections | Isometric, polar, equatorial, lens/inertia, diagonal, slice, core, and vortex |
 | Octave navigation | All layers or one of the ten individual octave layers |
-| Periodic table | Stepped wave, tone matrix, live cross-sections, and source-plate gallery |
+| Periodic table | Stepped wave, tone matrix, source-linked cross-section studio, and 12-chart gallery |
 | Cross-sections | X, Y, or Z plane, adjustable depth, and plane visibility |
+| Workspace layout | Adjustable 3D/table split, side swap, and full-screen table mode |
+| Playback controls | Phase, amplitude, speed, and double-click/double-tap default reset |
 | Accessibility | Searchable records, keyboard navigation, semantic controls, and reduced-motion support |
 
 ![Diagram showing how archival sources, structured records, the stepped-wave view, and live 3D sections connect](docs/media/architecture.svg)

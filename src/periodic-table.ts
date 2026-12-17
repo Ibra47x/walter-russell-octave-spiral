@@ -90,6 +90,61 @@ export const PERIODIC_ARCHIVAL_PLATES: PeriodicArchivalPlate[] = [
     src: './plates/periodic-ten-octave-photo.jpeg',
     desc: 'A photographed version of the octave spiral. The original page perspective and proportions are preserved in the image viewer.',
   },
+  {
+    id: 'periodic-atom-spiral',
+    num: 'SOURCE-06',
+    title: 'Structure of the Atom: Spiral Motion',
+    year: 'DATE NOT SUPPLIED',
+    subtitle: 'Charging and discharging spiral-orbit diagram',
+    model: 'ten-octaves',
+    view: 'vortex',
+    src: './plates/periodic-structure-of-the-atom.jpeg',
+    desc: 'The supplied scan describes spiral motion and charging/discharging orbits in Russell’s model. Its historical claims are not presented as established modern physics.',
+  },
+  {
+    id: 'periodic-cubical-arrangement',
+    num: 'SOURCE-07',
+    title: 'Cubical Arrangement and Wave Sequence',
+    year: '2007 // COPYRIGHT CREDIT PRINTED ON IMAGE',
+    subtitle: 'Animated octave and cube arrangement reference',
+    model: 'ten-octaves',
+    view: 'diagonal',
+    src: './plates/periodic-cubical-arrangement.gif',
+    desc: 'The uploaded animated chart includes a ©Dale Pond 2007 credit. The scan is retained unchanged; its attribution and reuse terms are not independently verified here.',
+  },
+  {
+    id: 'periodic-radial-element-chart',
+    num: 'SOURCE-08',
+    title: 'Radial Element and Octave Chart',
+    year: 'DATE NOT SUPPLIED',
+    subtitle: 'Dense radial reference scan',
+    model: 'ten-octaves',
+    view: 'polar',
+    src: './plates/periodic-radial-element-chart.png',
+    desc: 'A user-supplied radial chart connecting octave, tone, and element labels. Its original publication and date are not supplied.',
+  },
+  {
+    id: 'periodic-fourth-sixth-octaves',
+    num: 'SOURCE-09',
+    title: 'Fourth, Fifth, and Sixth Octaves',
+    year: 'DATE NOT SUPPLIED',
+    subtitle: 'Radial octave-cycle chart',
+    model: 'ten-octaves',
+    view: 'equatorial',
+    src: './plates/periodic-fourth-fifth-sixth-octaves.jpeg',
+    desc: 'The scan labels the fourth, fifth, and sixth octaves and describes a constant cycle within Russell’s model. The app keeps that attribution distinct from modern scientific consensus.',
+  },
+  {
+    id: 'periodic-radial-color-chart',
+    num: 'SOURCE-10',
+    title: 'Color Radial Periodicity Chart',
+    year: 'DATE NOT SUPPLIED',
+    subtitle: 'Color rendition of a radial chart',
+    model: 'ten-octaves',
+    view: 'polar',
+    src: './plates/periodic-radial-color-chart.jpeg',
+    desc: 'A color rendition supplied alongside the monochrome radial chart. It is shown as a separate reference; its creator, publication, and reuse terms are not supplied.',
+  },
 ];
 
 type PeriodicElement = (typeof elementRecords)[number];
@@ -100,6 +155,7 @@ type SectionView = 'iso' | 'polar' | 'equatorial' | 'axial' | 'diagonal' | 'slic
 type SectionAxis = 'x' | 'y' | 'z';
 
 const ELEMENTS = elementRecords as PeriodicElement[];
+const PLAYBACK_DEFAULTS = { phase: 28, amplitude: 1, speed: 0.9 } as const;
 const ROLE_COLORS: Record<ElementRole, string> = {
   inert: '#22ff88',
   genero: '#ff8c1a',
@@ -162,7 +218,7 @@ const escapeHTML = (value: unknown) =>
 interface PeriodicTableOptions {
   selectModel: (modelId: string) => void;
   selectOctave: (octave: number) => void;
-  setSplitScene: (enabled: boolean) => void;
+  setSplitScene: (enabled: boolean, layout?: { fullTable: boolean; reversed: boolean; panelWidth: number }) => void;
   setCrossSection: (section: { view: SectionView; axis: SectionAxis; depth: number; octave: number; enabled: boolean }) => void;
   showToast: (message: string) => void;
   initAudio: () => boolean;
@@ -204,6 +260,10 @@ export function initPeriodicTable(options: PeriodicTableOptions) {
     waveSpeed: number;
     chimeEnabled: boolean;
     lastHitId: string;
+    fullTableMode: boolean;
+    splitReversed: boolean;
+    splitPanelWidth: number;
+    referencePlateId: string;
   } = {
     open: false,
     layout: 'wave',
@@ -216,11 +276,15 @@ export function initPeriodicTable(options: PeriodicTableOptions) {
     search: '',
     selectedId: ELEMENTS.find((element) => element.id === 'carbon')?.id ?? ELEMENTS[0].id,
     wavePlaying: !prefersReducedMotion,
-    wavePhase: 28,
-    waveAmp: 1,
-    waveSpeed: 0.9,
+    wavePhase: PLAYBACK_DEFAULTS.phase,
+    waveAmp: PLAYBACK_DEFAULTS.amplitude,
+    waveSpeed: PLAYBACK_DEFAULTS.speed,
     chimeEnabled: false,
     lastHitId: '',
+    fullTableMode: false,
+    splitReversed: false,
+    splitPanelWidth: 0,
+    referencePlateId: 'periodic-ten-octave-plate',
   };
 
   mount.innerHTML = `
@@ -246,8 +310,12 @@ export function initPeriodicTable(options: PeriodicTableOptions) {
         <div class="flex items-center gap-1 rounded border border-[#ff8c1a]/25 bg-black/50 p-1" role="group" aria-label="Table layout">
           <button type="button" data-layout="wave" class="layout-chip periodic-chip rounded-sm px-2 py-1 mono text-[9px] uppercase sm:text-[10px]" aria-pressed="true">01: Stepped wave</button>
           <button type="button" data-layout="matrix" class="layout-chip periodic-chip rounded-sm px-2 py-1 mono text-[9px] uppercase sm:text-[10px]" aria-pressed="false">02: Tone matrix</button>
-          <button type="button" data-layout="sections" class="layout-chip periodic-chip rounded-sm px-2 py-1 mono text-[9px] uppercase sm:text-[10px]" aria-pressed="false">03: 3D cross-sections</button>
-          <button type="button" data-layout="plates" class="layout-chip periodic-chip rounded-sm px-2 py-1 mono text-[9px] uppercase sm:text-[10px]" aria-pressed="false">04: Source plates</button>
+          <button type="button" data-layout="sections" class="layout-chip periodic-chip rounded-sm px-2 py-1 mono text-[9px] uppercase sm:text-[10px]" aria-pressed="false">03: Cross-section studio</button>
+          <button type="button" data-layout="plates" class="layout-chip periodic-chip rounded-sm px-2 py-1 mono text-[9px] uppercase sm:text-[10px]" aria-pressed="false">04: Reference gallery</button>
+        </div>
+        <div class="pt-display-controls hidden items-center gap-1.5 lg:flex" role="group" aria-label="Scene and table layout">
+          <button id="pt-full-table" type="button" class="tac-btn chamfer-sm px-2.5 py-1.5 mono text-[9px] uppercase" aria-pressed="false" title="Use the full screen for the periodic table">FULL TABLE</button>
+          <button id="pt-swap-sides" type="button" class="tac-btn chamfer-sm px-2.5 py-1.5 mono text-[9px] uppercase" aria-pressed="false" title="Move the periodic table to the other side of the 3D scene">SWAP SIDES</button>
         </div>
       </header>
 
@@ -266,21 +334,21 @@ export function initPeriodicTable(options: PeriodicTableOptions) {
           </button>
           <label class="flex items-center gap-1.5 border border-[#ff8c1a]/25 bg-black/60 px-2 py-1">
             <span class="mono text-[9px] text-[#a68256]">PHASE</span>
-            <input id="pt-wave-phase" type="range" min="0" max="100" step="0.2" value="${state.wavePhase}" aria-label="Wave phase" class="w-20 accent-[#ff8c1a] sm:w-28" />
+            <input id="pt-wave-phase" type="range" min="0" max="100" step="0.2" value="${state.wavePhase}" aria-label="Wave phase" title="Double-click or double-tap to reset to 28%" class="w-20 accent-[#ff8c1a] sm:w-28" />
             <output id="pt-phase-readout" for="pt-wave-phase" class="w-10 text-right mono text-[9px] text-[#ff8c1a]">${state.wavePhase.toFixed(1)}%</output>
           </label>
           <label class="flex items-center gap-1.5 border border-[#ff8c1a]/25 bg-black/60 px-2 py-1">
             <span class="mono text-[9px] text-[#a68256]">AMP</span>
-            <input id="pt-wave-amp" type="range" min="0.45" max="1.55" step="0.05" value="${state.waveAmp}" aria-label="Wave amplitude" class="w-14 accent-[#00e5ff]" />
+            <input id="pt-wave-amp" type="range" min="0.45" max="1.55" step="0.05" value="${state.waveAmp}" aria-label="Wave amplitude" title="Double-click or double-tap to reset to 1.0x" class="w-14 accent-[#00e5ff]" />
             <output id="pt-amp-readout" for="pt-wave-amp" class="w-8 text-right mono text-[9px] text-[#00e5ff]">${state.waveAmp.toFixed(1)}x</output>
           </label>
           <label class="hidden items-center gap-1.5 border border-[#ff8c1a]/25 bg-black/60 px-2 py-1 sm:flex">
             <span class="mono text-[9px] text-[#a68256]">SPD</span>
-            <input id="pt-wave-speed" type="range" min="0.2" max="3" step="0.1" value="${state.waveSpeed}" aria-label="Wave speed" class="w-14 accent-[#22ff88]" />
+            <input id="pt-wave-speed" type="range" min="0.2" max="3" step="0.1" value="${state.waveSpeed}" aria-label="Wave speed" title="Double-click or double-tap to reset to 0.9x" class="w-14 accent-[#22ff88]" />
             <output id="pt-speed-readout" for="pt-wave-speed" class="w-8 text-right mono text-[9px] text-[#22ff88]">${state.waveSpeed.toFixed(1)}x</output>
           </label>
-          <button id="pt-chime-toggle" type="button" class="tac-btn chamfer-sm flex items-center gap-1 px-2 py-1 mono text-[9px] uppercase" aria-pressed="false" title="Play illustrative model tones as the source-order sweep advances">
-            <i data-lucide="volume-x" class="h-3 w-3"></i><span class="hidden md:inline">SOUND OFF</span>
+          <button id="pt-chime-toggle" type="button" class="tac-btn chamfer-sm flex items-center gap-1 px-2 py-1 mono text-[9px] font-bold uppercase" aria-pressed="false" aria-label="Sound off" title="Play illustrative model tones as the source-order sweep advances">
+            <i data-lucide="volume-x" class="h-3 w-3"></i><span>SOUND OFF</span>
           </button>
         </div>
 
@@ -310,6 +378,7 @@ export function initPeriodicTable(options: PeriodicTableOptions) {
         <div id="pt-viewport" class="periodic-scroll min-h-0 overflow-auto p-3 sm:p-4" aria-label="Periodic table visualizations"></div>
         <aside id="pt-inspector" class="periodic-inspector periodic-scroll flex flex-col gap-3 overflow-y-auto border-t border-[#ff8c1a]/30 bg-black/75 p-3.5 lg:border-l lg:border-t-0" aria-label="Selected record details"></aside>
       </div>
+      <button id="pt-splitter" type="button" class="pt-splitter" role="separator" aria-orientation="vertical" aria-valuemin="35" aria-valuemax="70" aria-valuenow="52" aria-label="Resize the 3D scene and periodic table panes" tabindex="0" title="Drag to resize; use arrow keys for precise adjustment"></button>
       </div>
     </section>
   `;
@@ -387,7 +456,11 @@ export function initPeriodicTable(options: PeriodicTableOptions) {
   function open(show: boolean) {
     if (state.open === show) return;
     state.open = show;
-    options.setSplitScene(show);
+    options.setSplitScene(show, {
+      fullTable: state.fullTableMode,
+      reversed: state.splitReversed,
+      panelWidth: state.splitPanelWidth,
+    });
     setDialogSemantics();
     dialog.classList.toggle('is-open', show);
     dialog.setAttribute('aria-hidden', String(!show));
@@ -416,6 +489,7 @@ export function initPeriodicTable(options: PeriodicTableOptions) {
     else renderPlates();
     renderInspector();
     updateSummary();
+    updateSceneDisplayControls();
     options.refreshIcons();
   }
 
@@ -626,16 +700,17 @@ export function initPeriodicTable(options: PeriodicTableOptions) {
 
   function renderCrossSections() {
     const selected = getSelectedElement();
-    const referencePlate = PERIODIC_ARCHIVAL_PLATES.find((plate) => plate.id === 'periodic-ten-octave-plate');
+    const referencePlate = PERIODIC_ARCHIVAL_PLATES.find((plate) => plate.id === state.referencePlateId)
+      ?? PERIODIC_ARCHIVAL_PLATES[0];
     viewport.innerHTML = `
       <div class="mx-auto max-w-[900px] space-y-3">
         <header class="periodic-surface flex flex-wrap items-start justify-between gap-2 p-3">
           <div>
             <div class="mono text-[9px] tracking-[0.14em] text-[#ff9b42]">TEN-OCTAVE MODEL // LIVE CROSS-SECTIONS</div>
-            <h3 class="condensed mt-1 text-[20px] font-bold uppercase text-[#f2dfc5]">View the same spiral from every plane</h3>
+            <h3 class="condensed mt-1 text-[20px] font-bold uppercase text-[#f2dfc5]">Cross-section and source studio</h3>
             <p class="mt-1 max-w-[58ch] text-[11px] leading-relaxed text-[#b99570]">
-              These controls drive the existing 3D ten-octave model and its real X, Y, and Z clipping plane.
-              Select a projection, plane, and depth; the model remains visible beside this panel on desktop.
+              Projection, axis, and depth controls drive the same live ten-octave model shown beside this panel in split mode.
+              Choose a supplied chart below to compare its unchanged geometry with the active model record and octave.
             </p>
           </div>
           <span class="mono text-[9px] text-[#00e5ff]">SELECTED OCTAVE: 0${selected.oct}</span>
@@ -694,11 +769,31 @@ export function initPeriodicTable(options: PeriodicTableOptions) {
         ${referencePlate ? `
           <figure class="periodic-surface overflow-hidden p-2">
             <figcaption class="mb-2 flex flex-wrap items-center justify-between gap-2 mono text-[8px] text-[#b99570]">
-              <span>REFERENCE GEOMETRY // ${escapeHTML(referencePlate.title)}</span>
-              <button type="button" data-open-plate="${escapeHTML(referencePlate.id)}" class="periodic-chip rounded-sm px-2 py-1 uppercase">Open source scan</button>
+              <label class="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                <span class="text-[#ff9b42]">SOURCE COMPARISON</span>
+                <select id="pt-section-reference" aria-label="Choose a historical reference chart"
+                  class="min-h-9 min-w-[220px] flex-1 rounded-sm border border-[#d58546]/35 bg-black/90 px-2 mono text-[9px] text-[#f2dfc5]">
+                  ${PERIODIC_ARCHIVAL_PLATES.map((plate) => `
+                    <option value="${escapeHTML(plate.id)}" ${plate.id === referencePlate.id ? 'selected' : ''}>
+                      ${escapeHTML(plate.num)} // ${escapeHTML(plate.title)}
+                    </option>`).join('')}
+                </select>
+              </label>
+              <button type="button" data-open-plate="${escapeHTML(referencePlate.id)}" class="periodic-chip min-h-9 rounded-sm px-2.5 py-1 uppercase">Open full scan</button>
             </figcaption>
-            <img src="${escapeHTML(referencePlate.src)}" alt="Original scanned reference for the ten-octave integrating-light diagram"
-              loading="eager" decoding="async" class="block max-h-[420px] w-full object-contain object-left-top" />
+            <div class="grid gap-3 xl:grid-cols-[minmax(0,1.35fr)_minmax(220px,0.65fr)]">
+              <img src="${escapeHTML(referencePlate.src)}" alt="${escapeHTML(referencePlate.title)} — original supplied reference, shown without geometry edits"
+                loading="eager" decoding="async" class="block max-h-[560px] w-full rounded-sm bg-black/70 object-contain object-center" />
+              <div class="flex flex-col gap-2 rounded-sm border border-[#d58546]/20 bg-black/60 p-3">
+                <div class="mono text-[9px] tracking-widest text-[#ff9b42]">${escapeHTML(referencePlate.num)} // ${escapeHTML(referencePlate.year)}</div>
+                <h4 class="condensed text-[17px] font-bold uppercase text-[#f2dfc5]">${escapeHTML(referencePlate.title)}</h4>
+                <p class="mono text-[9px] text-[#00e5ff]">${escapeHTML(referencePlate.subtitle)}</p>
+                <p class="text-[11px] leading-relaxed text-[#c9a77c]">${escapeHTML(referencePlate.desc)}</p>
+                <div class="mt-auto border-t border-[#d58546]/20 pt-2 mono text-[8px] leading-relaxed text-[#8e765c]">
+                  SOURCE SCAN IS PRESERVED AS SUPPLIED. INTERACTIVE RECORDS AND PLANES USE THE DOCUMENTED APP DATA; THEY DO NOT REDRAW OR ALTER THIS PLATE.
+                </div>
+              </div>
+            </div>
           </figure>` : ''}
       </div>`;
 
@@ -736,6 +831,15 @@ export function initPeriodicTable(options: PeriodicTableOptions) {
       const output = viewport.querySelector<HTMLOutputElement>('#pt-section-depth-value');
       if (output) output.value = `${state.sectionDepth}%`;
     });
+    viewport.querySelector<HTMLSelectElement>('#pt-section-reference')?.addEventListener('change', (event) => {
+      const plate = PERIODIC_ARCHIVAL_PLATES.find((entry) => entry.id === (event.currentTarget as HTMLSelectElement).value);
+      if (!plate) return;
+      state.referencePlateId = plate.id;
+      if (SECTION_VIEWS.some((view) => view.id === plate.view)) state.sectionView = plate.view as SectionView;
+      state.sectionEnabled = true;
+      applyCrossSection();
+      render();
+    });
     viewport.querySelector<HTMLButtonElement>('#pt-section-plane-toggle')?.addEventListener('click', (event) => {
       state.sectionEnabled = !state.sectionEnabled;
       applyCrossSection();
@@ -748,6 +852,10 @@ export function initPeriodicTable(options: PeriodicTableOptions) {
 
   function renderPlates() {
     viewport.innerHTML = `
+      <div class="mx-auto mb-3 max-w-[1400px] rounded-sm border border-[#d58546]/25 bg-black/70 p-3 mono text-[9px] leading-relaxed text-[#b99570]">
+        SOURCE SCANS ARE DISPLAYED UNCHANGED. SELECT <strong class="text-[#22ff88]">COMPARE LIVE</strong> TO OPEN THE CROSS-SECTION STUDIO WITH THAT CHART, ITS CAMERA PRESET, AND THE CURRENT ELEMENT OCTAVE.
+        Historical labels are presented as source material, not modern scientific consensus.
+      </div>
       <div class="mx-auto grid max-w-[1400px] grid-cols-1 gap-4 xl:grid-cols-2">
         ${PERIODIC_ARCHIVAL_PLATES.map((plate) => `
           <article class="periodic-surface flex flex-col gap-2.5 p-3">
@@ -756,7 +864,10 @@ export function initPeriodicTable(options: PeriodicTableOptions) {
                 <h3 class="condensed text-[18px] font-bold uppercase text-[#ffe7c2]">${escapeHTML(plate.title)}</h3>
                 <p class="mono text-[9px] text-[#a68256]">${escapeHTML(plate.subtitle)}</p>
               </div>
-              <button type="button" data-open-plate="${escapeHTML(plate.id)}" class="tac-btn chamfer-sm shrink-0 px-2.5 py-1 mono text-[9px] uppercase">FULLSCREEN</button>
+              <div class="flex shrink-0 flex-col gap-1.5">
+                <button type="button" data-explore-plate="${escapeHTML(plate.id)}" class="pt-btn-prominent min-h-9 rounded-sm px-2.5 py-1 mono text-[8px] font-bold uppercase">COMPARE LIVE</button>
+                <button type="button" data-open-plate="${escapeHTML(plate.id)}" class="tac-btn chamfer-sm min-h-9 px-2.5 py-1 mono text-[8px] uppercase">FULL SCAN</button>
+              </div>
             </div>
             <button type="button" data-open-plate="${escapeHTML(plate.id)}" aria-label="Open ${escapeHTML(plate.title)} in the archival lightbox" class="block cursor-zoom-in overflow-hidden border border-[#ff8c1a]/30 bg-black/80 p-1.5">
               <img src="${escapeHTML(plate.src)}" alt="${escapeHTML(plate.title)}" loading="lazy" decoding="async" class="mx-auto h-auto max-h-[540px] w-full object-contain" />
@@ -764,6 +875,28 @@ export function initPeriodicTable(options: PeriodicTableOptions) {
             <p class="text-[12px] leading-relaxed text-[#c9a77c]">${escapeHTML(plate.desc)}</p>
           </article>`).join('')}
       </div>`;
+
+    viewport.querySelectorAll<HTMLButtonElement>('[data-explore-plate]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const plate = PERIODIC_ARCHIVAL_PLATES.find((entry) => entry.id === button.dataset.explorePlate);
+        if (!plate) return;
+        state.referencePlateId = plate.id;
+        if (SECTION_VIEWS.some((view) => view.id === plate.view)) state.sectionView = plate.view as SectionView;
+        state.sectionEnabled = true;
+        state.fullTableMode = false;
+        state.layout = 'sections';
+        options.selectModel('ten-octaves');
+        options.selectOctave(getSelectedElement().oct);
+        options.setSplitScene(state.open, {
+          fullTable: state.fullTableMode,
+          reversed: state.splitReversed,
+          panelWidth: state.splitPanelWidth,
+        });
+        updateLayoutButtons();
+        applyCrossSection();
+        render();
+      });
+    });
   }
 
   function renderInspector() {
@@ -873,6 +1006,9 @@ export function initPeriodicTable(options: PeriodicTableOptions) {
     const button = mount.querySelector<HTMLButtonElement>('#pt-chime-toggle');
     if (!button) return;
     button.setAttribute('aria-pressed', String(state.chimeEnabled));
+    button.setAttribute('aria-label', state.chimeEnabled
+      ? 'Sound on, source-order sweep tones enabled'
+      : 'Sound off, source-order sweep tones muted');
     button.classList.toggle('active', state.chimeEnabled);
     const icon = button.querySelector<HTMLElement>('[data-lucide]');
     const label = button.querySelector<HTMLElement>('span');
@@ -995,6 +1131,117 @@ export function initPeriodicTable(options: PeriodicTableOptions) {
     });
   }
 
+  function updateSceneDisplayControls() {
+    const fullTableButton = mount.querySelector<HTMLButtonElement>('#pt-full-table');
+    if (fullTableButton) {
+      fullTableButton.setAttribute('aria-pressed', String(state.fullTableMode));
+      fullTableButton.classList.toggle('active', state.fullTableMode);
+      fullTableButton.textContent = state.fullTableMode ? 'SPLIT WITH 3D' : 'FULL TABLE';
+      fullTableButton.title = state.fullTableMode
+        ? 'Restore the adjustable 3D and periodic-table split'
+        : 'Use the full screen for the periodic table';
+    }
+    const swapButton = mount.querySelector<HTMLButtonElement>('#pt-swap-sides');
+    if (swapButton) {
+      swapButton.setAttribute('aria-pressed', String(state.splitReversed));
+      swapButton.classList.toggle('active', state.splitReversed);
+      swapButton.textContent = state.splitReversed ? 'TABLE LEFT' : 'SWAP SIDES';
+      swapButton.title = state.splitReversed
+        ? 'Move the periodic table back to the right side'
+        : 'Move the periodic table to the left side';
+    }
+    const splitter = mount.querySelector<HTMLButtonElement>('#pt-splitter');
+    if (splitter) {
+      const minimum = 360;
+      const maximum = Math.max(minimum, window.innerWidth - 320);
+      const width = state.splitPanelWidth || window.innerWidth * 0.52;
+      const percent = Math.round((width / window.innerWidth) * 100);
+      splitter.setAttribute('aria-valuemin', String(Math.round((minimum / window.innerWidth) * 100)));
+      splitter.setAttribute('aria-valuemax', String(Math.round((maximum / window.innerWidth) * 100)));
+      splitter.setAttribute('aria-valuenow', String(percent));
+      splitter.setAttribute('aria-valuetext', `${percent}% periodic table, ${100 - percent}% 3D scene`);
+      splitter.tabIndex = state.fullTableMode ? -1 : 0;
+    }
+  }
+
+  function applySceneDisplayLayout() {
+    options.setSplitScene(state.open, {
+      fullTable: state.fullTableMode,
+      reversed: state.splitReversed,
+      panelWidth: state.splitPanelWidth,
+    });
+    updateSceneDisplayControls();
+  }
+
+  function setSplitPanelWidth(width: number) {
+    const minimum = 360;
+    const maximum = Math.max(minimum, window.innerWidth - 320);
+    state.splitPanelWidth = Math.round(Math.min(maximum, Math.max(minimum, width)));
+    applySceneDisplayLayout();
+  }
+
+  function panelWidthAt(clientX: number) {
+    return state.splitReversed ? clientX : window.innerWidth - clientX;
+  }
+
+  let splitterPointerId: number | null = null;
+  let resizeFrame = 0;
+  let pendingPanelWidth = 0;
+  const splitter = mount.querySelector<HTMLButtonElement>('#pt-splitter');
+  splitter?.addEventListener('pointerdown', (event) => {
+    if (state.fullTableMode || window.innerWidth < 1024) return;
+    event.preventDefault();
+    splitterPointerId = event.pointerId;
+    splitter.setPointerCapture(event.pointerId);
+    document.body.classList.add('pt-is-resizing');
+    setSplitPanelWidth(panelWidthAt(event.clientX));
+  });
+  splitter?.addEventListener('pointermove', (event) => {
+    if (event.pointerId !== splitterPointerId) return;
+    const rawWidth = panelWidthAt(event.clientX);
+    const maximum = Math.max(360, window.innerWidth - 320);
+    pendingPanelWidth = Math.min(maximum, Math.max(360, rawWidth));
+    if (resizeFrame) return;
+    resizeFrame = requestAnimationFrame(() => {
+      resizeFrame = 0;
+      setSplitPanelWidth(pendingPanelWidth);
+    });
+  });
+  const finishSplitterDrag = (event: PointerEvent) => {
+    if (event.pointerId !== splitterPointerId) return;
+    splitterPointerId = null;
+    document.body.classList.remove('pt-is-resizing');
+    if (splitter?.hasPointerCapture(event.pointerId)) splitter.releasePointerCapture(event.pointerId);
+  };
+  splitter?.addEventListener('pointerup', finishSplitterDrag);
+  splitter?.addEventListener('pointercancel', finishSplitterDrag);
+  splitter?.addEventListener('lostpointercapture', finishSplitterDrag);
+  splitter?.addEventListener('keydown', (event) => {
+    const minimum = 360;
+    const maximum = Math.max(minimum, window.innerWidth - 320);
+    const current = state.splitPanelWidth || window.innerWidth * 0.52;
+    const step = event.shiftKey ? 80 : 24;
+    let next: number | null = null;
+    if (event.key === 'Home') next = minimum;
+    else if (event.key === 'End') next = maximum;
+    else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      const direction = event.key === 'ArrowRight' ? 1 : -1;
+      next = current + direction * step * (state.splitReversed ? 1 : -1);
+    }
+    if (next === null) return;
+    event.preventDefault();
+    setSplitPanelWidth(next);
+  });
+
+  mount.querySelector<HTMLButtonElement>('#pt-full-table')?.addEventListener('click', () => {
+    state.fullTableMode = !state.fullTableMode;
+    applySceneDisplayLayout();
+  });
+  mount.querySelector<HTMLButtonElement>('#pt-swap-sides')?.addEventListener('click', () => {
+    state.splitReversed = !state.splitReversed;
+    applySceneDisplayLayout();
+  });
+
   launcher.addEventListener('click', () => open(!state.open));
   mount.querySelector<HTMLButtonElement>('#pt-close')?.addEventListener('click', () => open(false));
   mount.querySelectorAll<HTMLButtonElement>('[data-layout]').forEach((button) => {
@@ -1069,7 +1316,32 @@ export function initPeriodicTable(options: PeriodicTableOptions) {
     const output = mount.querySelector<HTMLOutputElement>('#pt-speed-readout');
     if (output) output.value = `${state.waveSpeed.toFixed(1)}x`;
   });
-  mount.querySelector<HTMLButtonElement>('#pt-chime-toggle')?.addEventListener('click', (event) => {
+  function addDoubleActivationReset(input: HTMLInputElement, defaultValue: number, label: string) {
+    let lastTouchTap = 0;
+    const reset = () => {
+      input.value = String(defaultValue);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      options.showToast(`${label} RESET TO DEFAULT`);
+    };
+    input.addEventListener('dblclick', (event) => {
+      event.preventDefault();
+      reset();
+    });
+    input.addEventListener('pointerup', (event) => {
+      if (event.pointerType !== 'touch') return;
+      const now = performance.now();
+      if (now - lastTouchTap < 350) {
+        lastTouchTap = 0;
+        reset();
+      } else {
+        lastTouchTap = now;
+      }
+    });
+  }
+  addDoubleActivationReset(phaseInput, PLAYBACK_DEFAULTS.phase, 'PHASE');
+  addDoubleActivationReset(mount.querySelector<HTMLInputElement>('#pt-wave-amp')!, PLAYBACK_DEFAULTS.amplitude, 'AMPLITUDE');
+  addDoubleActivationReset(mount.querySelector<HTMLInputElement>('#pt-wave-speed')!, PLAYBACK_DEFAULTS.speed, 'SPEED');
+  mount.querySelector<HTMLButtonElement>('#pt-chime-toggle')?.addEventListener('click', () => {
     const enabled = !state.chimeEnabled;
     const audioContext = enabled ? prepareChimeAudio() : null;
     if (enabled && !audioContext) return;
