@@ -11,16 +11,13 @@
 
 The 3D atlas connects the model’s visual language to its historical charts. Drag to orbit, use the view controls to inspect the model, and open the periodic table to explore the source-ordered records.
 
-![Short tour of the 3D model and interactive periodic table](docs/media/field-tour.gif)
-![Eight live camera projections of the same 3D octave model](docs/media/projection-tour.gif)
-
 | Interactive stepped-wave table | Interactive tone matrix |
 | --- | --- |
 | ![Searchable historical element records arranged on the source-derived stepped wave](docs/media/periodic-table.jpg) | ![Source records arranged in the interactive tone matrix](docs/media/tone-matrix.jpg) |
 
 ![Live 3D cross-section controls for camera projection, plane axis, and depth](docs/media/cross-sections.png)
 
-The screenshots and animations show the app interface, not the archival plates. The historical scans are shown separately in the app’s plate gallery and are documented in [Asset credits and scope](ASSET-CREDITS.md).
+The screenshots show the app interface, not the archival plates. The historical scans are shown separately in the app’s plate gallery and are documented in [Asset credits and scope](ASSET-CREDITS.md).
 
 Mobile layout: ![Periodic-table controls at phone width](docs/media/mobile-table.png)
 
@@ -87,7 +84,7 @@ src/periodic-elements.json    Structured historical chart records
 src/periodic-table.css        Periodic-table and responsive layout styles
 src/experience.css            Tailwind entry and site styles
 public/plates/                Separate archival and reference image files
-docs/media/                   README screenshots and animated interface tour
+docs/media/                   README screenshots and architecture diagram
 tests/                        Source and asset integrity checks
 ```
 
