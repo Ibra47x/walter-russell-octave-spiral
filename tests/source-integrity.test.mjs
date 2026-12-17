@@ -22,6 +22,15 @@ test('keeps the source total discrepancy explicit', () => {
   assert.ok(tableSource.includes('125 records'));
 });
 
+test('plays the source-order melody through the sound-enabled wave sweep', () => {
+  assert.match(tableSource, /function updateWaveHighlights\(playSweepTone = true\)/);
+  assert.match(tableSource, /if \(playSweepTone && state\.chimeEnabled\)\s*\{\s*playElementChime\(current, getSweepToneDuration\(\)\)/);
+  assert.match(tableSource, /function getSweepToneDuration\(\)/);
+  assert.match(tableSource, /context\.resume\(\)\.catch/);
+  assert.match(tableSource, /if \(state\.wavePlaying && state\.chimeEnabled && audioContext\)/);
+  assert.match(tableSource, /if \(enabled && state\.wavePlaying && audioContext\)/);
+});
+
 test('every local periodic-table plate reference resolves to an image', () => {
   const references = [...tableSource.matchAll(/src:\s*'\.\/(plates\/[^']+)'/g)]
     .map((match) => match[1]);

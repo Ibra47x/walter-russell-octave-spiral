@@ -41,6 +41,7 @@ Mobile layout: ![Periodic-table controls at phone width](docs/media/mobile-table
 
 - Explore six 3D model views, ten octave layers, and eight camera projections.
 - Orbit, pan, zoom, isolate octaves, adjust visual layers, and inspect live X, Y, or Z clipping planes.
+- Play or pause the source-order sweep; enable **SOUND ON** to hear a synthesized model tone for each record as it passes.
 - Search and filter all 125 source records, switch between the source-derived wave and matrix layouts, and inspect individual records.
 - Compare the interactive visualization with seven table-specific reference plates and five other archival plates.
 - Use keyboard navigation and reduced-motion preferences in the element table.

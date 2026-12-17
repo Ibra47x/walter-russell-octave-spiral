@@ -260,7 +260,7 @@ export function initPeriodicTable(options: PeriodicTableOptions) {
 
       <div class="periodic-layer flex flex-wrap items-center justify-between gap-2 border-b border-[#ff8c1a]/20 bg-[#0a0807]/90 px-3 py-2 sm:px-4">
         <div class="flex flex-wrap items-center gap-1.5">
-          <button id="pt-wave-play" type="button" class="tac-btn chamfer-sm flex items-center gap-1.5 px-2.5 py-1 mono text-[9px] uppercase sm:text-[10px]" aria-pressed="${state.wavePlaying}">
+          <button id="pt-wave-play" type="button" class="tac-btn chamfer-sm flex items-center gap-1.5 px-2.5 py-1 mono text-[9px] uppercase sm:text-[10px]" aria-pressed="${state.wavePlaying}" title="Play the source-order sweep; with SOUND ON, hear each record's illustrative model tone">
             <i id="pt-play-icon" data-lucide="${state.wavePlaying ? 'pause' : 'play'}" class="h-3 w-3"></i>
             <span id="pt-play-label">${state.wavePlaying ? 'WAVE ACTIVE' : 'WAVE PAUSED'}</span>
           </button>
@@ -279,7 +279,7 @@ export function initPeriodicTable(options: PeriodicTableOptions) {
             <input id="pt-wave-speed" type="range" min="0.2" max="3" step="0.1" value="${state.waveSpeed}" aria-label="Wave speed" class="w-14 accent-[#22ff88]" />
             <output id="pt-speed-readout" for="pt-wave-speed" class="w-8 text-right mono text-[9px] text-[#22ff88]">${state.waveSpeed.toFixed(1)}x</output>
           </label>
-          <button id="pt-chime-toggle" type="button" class="tac-btn chamfer-sm flex items-center gap-1 px-2 py-1 mono text-[9px] uppercase" aria-pressed="false" title="Toggle harmonic chimes">
+          <button id="pt-chime-toggle" type="button" class="tac-btn chamfer-sm flex items-center gap-1 px-2 py-1 mono text-[9px] uppercase" aria-pressed="false" title="Play illustrative model tones as the source-order sweep advances">
             <i data-lucide="volume-x" class="h-3 w-3"></i><span class="hidden md:inline">SOUND OFF</span>
           </button>
         </div>
@@ -349,6 +349,11 @@ export function initPeriodicTable(options: PeriodicTableOptions) {
   };
 
   const tonePhase = (tone: string) => TONE_PHASE[tone] ?? 0.5;
+  function getSweepToneDuration() {
+    const speed = Math.min(3, Math.max(0.2, state.waveSpeed));
+    const secondsPerRecord = 100 / (ELEMENTS.length * 4.2 * speed);
+    return Math.max(0.05, Math.min(0.42, secondsPerRecord * 0.82));
+  }
   const getWaveElement = () =>
     ELEMENTS[Math.min(ELEMENTS.length - 1, Math.floor((state.wavePhase / 100) * ELEMENTS.length))] ?? ELEMENTS[0];
 
@@ -864,19 +869,53 @@ export function initPeriodicTable(options: PeriodicTableOptions) {
     }
   }
 
-  function playElementChime(element: PeriodicElement) {
+  function syncChimeButton() {
+    const button = mount.querySelector<HTMLButtonElement>('#pt-chime-toggle');
+    if (!button) return;
+    button.setAttribute('aria-pressed', String(state.chimeEnabled));
+    button.classList.toggle('active', state.chimeEnabled);
+    const icon = button.querySelector<HTMLElement>('[data-lucide]');
+    const label = button.querySelector<HTMLElement>('span');
+    if (icon) icon.dataset.lucide = state.chimeEnabled ? 'volume-2' : 'volume-x';
+    if (label) label.textContent = state.chimeEnabled ? 'SOUND ON' : 'SOUND OFF';
+    options.refreshIcons();
+  }
+
+  function setChimeEnabled(enabled: boolean) {
+    state.chimeEnabled = enabled;
+    syncChimeButton();
+  }
+
+  function prepareChimeAudio(): AudioContext | null {
     try {
       if (!options.initAudio()) {
         options.showToast('AUDIO IS NOT AVAILABLE IN THIS BROWSER');
-        return;
+        return null;
       }
       const context = options.getAudioContext();
       if (!context) {
         options.showToast('HARMONIC AUDIO COULD NOT START');
-        return;
+        return null;
       }
-      if (context.state === 'suspended') {
-        void context.resume().catch(() => options.showToast('BROWSER BLOCKED HARMONIC AUDIO'));
+      if (context.state !== 'running') {
+        void context.resume().catch(() => {
+          setChimeEnabled(false);
+          options.showToast('BROWSER BLOCKED HARMONIC AUDIO');
+        });
+      }
+      return context;
+    } catch {
+      options.showToast('HARMONIC AUDIO COULD NOT START');
+      return null;
+    }
+  }
+
+  function playElementChime(element: PeriodicElement, duration = 0.42, preparedContext?: AudioContext) {
+    try {
+      const context = preparedContext ?? prepareChimeAudio();
+      if (!context) {
+        setChimeEnabled(false);
+        return;
       }
       const ratios: Record<string, number> = {
         '0': 1, '+1': 1.125, '+2': 1.25, '+3': 1.333, '+iso': 1.414,
@@ -884,10 +923,12 @@ export function initPeriodicTable(options: PeriodicTableOptions) {
       };
       const baseFrequency = Math.min(6000, 65.41 * Math.pow(1.22, element.oct - 1) * (ratios[element.tone] ?? 1.25));
       const now = context.currentTime;
+      const noteDuration = Math.max(0.05, duration);
+      const attackDuration = Math.min(0.025, noteDuration * 0.18);
       const gain = context.createGain();
       gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.exponentialRampToValueAtTime(0.055, now + 0.025);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+      gain.gain.exponentialRampToValueAtTime(0.055, now + attackDuration);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + noteDuration);
       gain.connect(context.destination);
       for (const [frequency, wave] of [[baseFrequency, 'sine'], [baseFrequency * 1.5, 'triangle']] as const) {
         const oscillator = context.createOscillator();
@@ -895,15 +936,15 @@ export function initPeriodicTable(options: PeriodicTableOptions) {
         oscillator.frequency.setValueAtTime(frequency, now);
         oscillator.connect(gain);
         oscillator.start(now);
-        oscillator.stop(now + 0.44);
+        oscillator.stop(now + noteDuration + 0.02);
       }
-      window.setTimeout(() => gain.disconnect(), 600);
+      window.setTimeout(() => gain.disconnect(), (noteDuration + 0.15) * 1000);
     } catch {
       options.showToast('HARMONIC AUDIO COULD NOT START');
     }
   }
 
-  function updateWaveHighlights() {
+  function updateWaveHighlights(playSweepTone = true) {
     const current = getWaveElement();
     const point = waveNodeCoords[current.id];
     const ring = viewport.querySelector<SVGCircleElement>('#pt-live-pulse-ring');
@@ -929,6 +970,9 @@ export function initPeriodicTable(options: PeriodicTableOptions) {
     state.lastHitId = current.id;
     const name = mount.querySelector<HTMLElement>('#pt-sweep-name');
     if (name) name.textContent = `SOURCE-ORDER SWEEP: ${current.name}`;
+    if (playSweepTone && state.chimeEnabled) {
+      playElementChime(current, getSweepToneDuration());
+    }
   }
 
   function tick(now: number) {
@@ -986,12 +1030,19 @@ export function initPeriodicTable(options: PeriodicTableOptions) {
     render();
   });
   mount.querySelector<HTMLButtonElement>('#pt-wave-play')?.addEventListener('click', (event) => {
-    state.wavePlaying = !state.wavePlaying;
+    const nextPlaying = !state.wavePlaying;
+    const audioContext = nextPlaying && state.chimeEnabled ? prepareChimeAudio() : null;
+    if (nextPlaying && state.chimeEnabled && !audioContext) setChimeEnabled(false);
+    state.wavePlaying = nextPlaying;
     (event.currentTarget as HTMLButtonElement).setAttribute('aria-pressed', String(state.wavePlaying));
     const icon = mount.querySelector<HTMLElement>('#pt-play-icon');
     const label = mount.querySelector<HTMLElement>('#pt-play-label');
     if (icon) icon.dataset.lucide = state.wavePlaying ? 'pause' : 'play';
     if (label) label.textContent = state.wavePlaying ? 'WAVE ACTIVE' : 'WAVE PAUSED';
+    if (state.wavePlaying && state.chimeEnabled && audioContext) {
+      updateWaveHighlights(false);
+      playElementChime(getWaveElement(), getSweepToneDuration(), audioContext);
+    }
     options.refreshIcons();
   });
   phaseInput.addEventListener('input', () => {
@@ -1019,16 +1070,15 @@ export function initPeriodicTable(options: PeriodicTableOptions) {
     if (output) output.value = `${state.waveSpeed.toFixed(1)}x`;
   });
   mount.querySelector<HTMLButtonElement>('#pt-chime-toggle')?.addEventListener('click', (event) => {
-    state.chimeEnabled = !state.chimeEnabled;
-    const button = event.currentTarget as HTMLButtonElement;
-    button.setAttribute('aria-pressed', String(state.chimeEnabled));
-    button.classList.toggle('active', state.chimeEnabled);
-    const icon = button.querySelector<HTMLElement>('[data-lucide]');
-    const label = button.querySelector<HTMLElement>('span');
-    if (icon) icon.dataset.lucide = state.chimeEnabled ? 'volume-2' : 'volume-x';
-    if (label) label.textContent = state.chimeEnabled ? 'SOUND ON' : 'SOUND OFF';
-    options.refreshIcons();
-        options.showToast(state.chimeEnabled ? 'ILLUSTRATIVE MODEL TONES ENABLED' : 'MODEL TONES MUTED');
+    const enabled = !state.chimeEnabled;
+    const audioContext = enabled ? prepareChimeAudio() : null;
+    if (enabled && !audioContext) return;
+    setChimeEnabled(enabled);
+    if (enabled && state.wavePlaying && audioContext) {
+      updateWaveHighlights(false);
+      playElementChime(getWaveElement(), getSweepToneDuration(), audioContext);
+    }
+    options.showToast(enabled ? 'ILLUSTRATIVE MODEL TONES ENABLED' : 'MODEL TONES MUTED');
   });
 
   viewport.addEventListener('click', (event) => {
