@@ -1,4 +1,9 @@
 import elementRecords from './periodic-elements.json';
+import {
+  INTERACTIVE_REFERENCE_VIEWS,
+  renderInteractiveReferenceDiagram,
+  type InteractiveReferenceKey,
+} from './interactive-reference-views';
 
 export interface PeriodicArchivalPlate {
   id: string;
@@ -90,9 +95,12 @@ export const PERIODIC_ARCHIVAL_PLATES: PeriodicArchivalPlate[] = [
     src: './plates/periodic-ten-octave-photo.jpeg',
     desc: 'A photographed version of the octave spiral. The original page perspective and proportions are preserved in the image viewer.',
   },
+];
+
+export const PERIODIC_REFERENCE_SOURCES: PeriodicArchivalPlate[] = [
   {
     id: 'periodic-atom-spiral',
-    num: 'SOURCE-06',
+    num: 'VIEW-01 SOURCE',
     title: 'Structure of the Atom: Spiral Motion',
     year: 'DATE NOT SUPPLIED',
     subtitle: 'Charging and discharging spiral-orbit diagram',
@@ -103,18 +111,18 @@ export const PERIODIC_ARCHIVAL_PLATES: PeriodicArchivalPlate[] = [
   },
   {
     id: 'periodic-cubical-arrangement',
-    num: 'SOURCE-07',
+    num: 'VIEW-02 SOURCE',
     title: 'Cubical Arrangement and Wave Sequence',
     year: '2007 // COPYRIGHT CREDIT PRINTED ON IMAGE',
     subtitle: 'Animated octave and cube arrangement reference',
     model: 'ten-octaves',
     view: 'diagonal',
     src: './plates/periodic-cubical-arrangement.gif',
-    desc: 'The uploaded animated chart includes a ©Dale Pond 2007 credit. The scan is retained unchanged; its attribution and reuse terms are not independently verified here.',
+    desc: 'The supplied animated chart includes a ©Dale Pond 2007 credit. The scan is retained unchanged; its attribution and reuse terms are not independently verified here.',
   },
   {
     id: 'periodic-radial-element-chart',
-    num: 'SOURCE-08',
+    num: 'VIEW-03 SOURCE',
     title: 'Radial Element and Octave Chart',
     year: 'DATE NOT SUPPLIED',
     subtitle: 'Dense radial reference scan',
@@ -125,7 +133,7 @@ export const PERIODIC_ARCHIVAL_PLATES: PeriodicArchivalPlate[] = [
   },
   {
     id: 'periodic-fourth-sixth-octaves',
-    num: 'SOURCE-09',
+    num: 'VIEW-04 SOURCE',
     title: 'Fourth, Fifth, and Sixth Octaves',
     year: 'DATE NOT SUPPLIED',
     subtitle: 'Radial octave-cycle chart',
@@ -136,7 +144,7 @@ export const PERIODIC_ARCHIVAL_PLATES: PeriodicArchivalPlate[] = [
   },
   {
     id: 'periodic-radial-color-chart',
-    num: 'SOURCE-10',
+    num: 'VIEW-05 SOURCE',
     title: 'Color Radial Periodicity Chart',
     year: 'DATE NOT SUPPLIED',
     subtitle: 'Color rendition of a radial chart',
@@ -150,7 +158,7 @@ export const PERIODIC_ARCHIVAL_PLATES: PeriodicArchivalPlate[] = [
 type PeriodicElement = (typeof elementRecords)[number];
 type ElementRole = PeriodicElement['role'];
 type FilterKey = 'all' | ElementRole | 'russell';
-type LayoutKey = 'wave' | 'matrix' | 'sections' | 'plates';
+type LayoutKey = 'wave' | 'matrix' | 'sections' | 'plates' | 'references';
 type SectionView = 'iso' | 'polar' | 'equatorial' | 'axial' | 'diagonal' | 'slice' | 'core' | 'vortex';
 type SectionAxis = 'x' | 'y' | 'z';
 
@@ -263,7 +271,7 @@ export function initPeriodicTable(options: PeriodicTableOptions) {
     fullTableMode: boolean;
     splitReversed: boolean;
     splitPanelWidth: number;
-    referencePlateId: string;
+    referenceViewKey: InteractiveReferenceKey;
   } = {
     open: false,
     layout: 'wave',
@@ -284,7 +292,7 @@ export function initPeriodicTable(options: PeriodicTableOptions) {
     fullTableMode: false,
     splitReversed: false,
     splitPanelWidth: 0,
-    referencePlateId: 'periodic-ten-octave-plate',
+    referenceViewKey: 'spiral',
   };
 
   mount.innerHTML = `
@@ -307,11 +315,12 @@ export function initPeriodicTable(options: PeriodicTableOptions) {
           <span class="periodic-surface px-2 py-1 text-[#ff8c1a]">OTHER RECORDS: ${initialCounts.other}</span>
           <span class="periodic-surface px-2 py-1 text-[#ffe7c2]">TOTAL: ${initialCounts.records}</span>
         </div>
-        <div class="flex items-center gap-1 rounded border border-[#ff8c1a]/25 bg-black/50 p-1" role="group" aria-label="Table layout">
+        <div class="periodic-layout-tabs flex max-w-full flex-wrap items-center gap-1 rounded border border-[#ff8c1a]/25 bg-black/50 p-1" role="group" aria-label="Table layout">
           <button type="button" data-layout="wave" class="layout-chip periodic-chip rounded-sm px-2 py-1 mono text-[9px] uppercase sm:text-[10px]" aria-pressed="true">01: Stepped wave</button>
           <button type="button" data-layout="matrix" class="layout-chip periodic-chip rounded-sm px-2 py-1 mono text-[9px] uppercase sm:text-[10px]" aria-pressed="false">02: Tone matrix</button>
-          <button type="button" data-layout="sections" class="layout-chip periodic-chip rounded-sm px-2 py-1 mono text-[9px] uppercase sm:text-[10px]" aria-pressed="false">03: Cross-section studio</button>
-          <button type="button" data-layout="plates" class="layout-chip periodic-chip rounded-sm px-2 py-1 mono text-[9px] uppercase sm:text-[10px]" aria-pressed="false">04: Reference gallery</button>
+          <button type="button" data-layout="sections" class="layout-chip periodic-chip rounded-sm px-2 py-1 mono text-[9px] uppercase sm:text-[10px]" aria-pressed="false">03: 3D cross-sections</button>
+          <button type="button" data-layout="plates" class="layout-chip periodic-chip rounded-sm px-2 py-1 mono text-[9px] uppercase sm:text-[10px]" aria-pressed="false">04: Source plates</button>
+          <button type="button" data-layout="references" class="layout-chip periodic-chip rounded-sm px-2 py-1 mono text-[9px] uppercase sm:text-[10px]" aria-pressed="false">05: Interactive views</button>
         </div>
         <div class="pt-display-controls hidden items-center gap-1.5 lg:flex" role="group" aria-label="Scene and table layout">
           <button id="pt-full-table" type="button" class="tac-btn chamfer-sm px-2.5 py-1.5 mono text-[9px] uppercase" aria-pressed="false" title="Use the full screen for the periodic table">FULL TABLE</button>
@@ -426,6 +435,17 @@ export function initPeriodicTable(options: PeriodicTableOptions) {
   const getWaveElement = () =>
     ELEMENTS[Math.min(ELEMENTS.length - 1, Math.floor((state.wavePhase / 100) * ELEMENTS.length))] ?? ELEMENTS[0];
 
+  function syncReferenceStepPosition() {
+    const index = Math.max(0, ELEMENTS.findIndex((element) => element.id === getWaveElement().id));
+    const displayIndex = String(index + 1).padStart(3, '0');
+    const step = viewport.querySelector<HTMLElement>('#pt-reference-step-position');
+    if (step) step.textContent = `RECORD ${displayIndex} / ${ELEMENTS.length}`;
+    const stepSecondary = viewport.querySelector<HTMLElement>('#pt-reference-step-position-secondary');
+    if (stepSecondary) stepSecondary.textContent = `STEP ${displayIndex} OF ${ELEMENTS.length}`;
+    const sweepStatus = viewport.querySelector<HTMLElement>('#pt-reference-sweep-status');
+    if (sweepStatus) sweepStatus.textContent = state.wavePlaying ? 'SOURCE-ORDER SWEEP ACTIVE' : 'SOURCE-ORDER SWEEP PAUSED';
+  }
+
   function selectElement(id: string, playChime = true, syncScene = true) {
     const element = ELEMENTS.find((entry) => entry.id === id);
     if (!element) return;
@@ -486,7 +506,8 @@ export function initPeriodicTable(options: PeriodicTableOptions) {
     if (state.layout === 'wave') renderWave();
     else if (state.layout === 'matrix') renderMatrix();
     else if (state.layout === 'sections') renderCrossSections();
-    else renderPlates();
+    else if (state.layout === 'plates') renderPlates();
+    else renderReferenceViews();
     renderInspector();
     updateSummary();
     updateSceneDisplayControls();
@@ -700,17 +721,16 @@ export function initPeriodicTable(options: PeriodicTableOptions) {
 
   function renderCrossSections() {
     const selected = getSelectedElement();
-    const referencePlate = PERIODIC_ARCHIVAL_PLATES.find((plate) => plate.id === state.referencePlateId)
-      ?? PERIODIC_ARCHIVAL_PLATES[0];
+    const referencePlate = PERIODIC_ARCHIVAL_PLATES.find((plate) => plate.id === 'periodic-ten-octave-plate');
     viewport.innerHTML = `
       <div class="mx-auto max-w-[900px] space-y-3">
         <header class="periodic-surface flex flex-wrap items-start justify-between gap-2 p-3">
           <div>
             <div class="mono text-[9px] tracking-[0.14em] text-[#ff9b42]">TEN-OCTAVE MODEL // LIVE CROSS-SECTIONS</div>
-            <h3 class="condensed mt-1 text-[20px] font-bold uppercase text-[#f2dfc5]">Cross-section and source studio</h3>
+            <h3 class="condensed mt-1 text-[20px] font-bold uppercase text-[#f2dfc5]">View the same spiral from every plane</h3>
             <p class="mt-1 max-w-[58ch] text-[11px] leading-relaxed text-[#b99570]">
-              Projection, axis, and depth controls drive the same live ten-octave model shown beside this panel in split mode.
-              Choose a supplied chart below to compare its unchanged geometry with the active model record and octave.
+              These controls drive the existing 3D ten-octave model and its real X, Y, and Z clipping plane.
+              Select a projection, plane, and depth; the model remains visible beside this panel on desktop.
             </p>
           </div>
           <span class="mono text-[9px] text-[#00e5ff]">SELECTED OCTAVE: 0${selected.oct}</span>
@@ -769,31 +789,11 @@ export function initPeriodicTable(options: PeriodicTableOptions) {
         ${referencePlate ? `
           <figure class="periodic-surface overflow-hidden p-2">
             <figcaption class="mb-2 flex flex-wrap items-center justify-between gap-2 mono text-[8px] text-[#b99570]">
-              <label class="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-                <span class="text-[#ff9b42]">SOURCE COMPARISON</span>
-                <select id="pt-section-reference" aria-label="Choose a historical reference chart"
-                  class="min-h-9 min-w-[220px] flex-1 rounded-sm border border-[#d58546]/35 bg-black/90 px-2 mono text-[9px] text-[#f2dfc5]">
-                  ${PERIODIC_ARCHIVAL_PLATES.map((plate) => `
-                    <option value="${escapeHTML(plate.id)}" ${plate.id === referencePlate.id ? 'selected' : ''}>
-                      ${escapeHTML(plate.num)} // ${escapeHTML(plate.title)}
-                    </option>`).join('')}
-                </select>
-              </label>
-              <button type="button" data-open-plate="${escapeHTML(referencePlate.id)}" class="periodic-chip min-h-9 rounded-sm px-2.5 py-1 uppercase">Open full scan</button>
+              <span>REFERENCE GEOMETRY // ${escapeHTML(referencePlate.title)}</span>
+              <button type="button" data-open-plate="${escapeHTML(referencePlate.id)}" class="periodic-chip rounded-sm px-2 py-1 uppercase">Open source scan</button>
             </figcaption>
-            <div class="grid gap-3 xl:grid-cols-[minmax(0,1.35fr)_minmax(220px,0.65fr)]">
-              <img src="${escapeHTML(referencePlate.src)}" alt="${escapeHTML(referencePlate.title)} — original supplied reference, shown without geometry edits"
-                loading="eager" decoding="async" class="block max-h-[560px] w-full rounded-sm bg-black/70 object-contain object-center" />
-              <div class="flex flex-col gap-2 rounded-sm border border-[#d58546]/20 bg-black/60 p-3">
-                <div class="mono text-[9px] tracking-widest text-[#ff9b42]">${escapeHTML(referencePlate.num)} // ${escapeHTML(referencePlate.year)}</div>
-                <h4 class="condensed text-[17px] font-bold uppercase text-[#f2dfc5]">${escapeHTML(referencePlate.title)}</h4>
-                <p class="mono text-[9px] text-[#00e5ff]">${escapeHTML(referencePlate.subtitle)}</p>
-                <p class="text-[11px] leading-relaxed text-[#c9a77c]">${escapeHTML(referencePlate.desc)}</p>
-                <div class="mt-auto border-t border-[#d58546]/20 pt-2 mono text-[8px] leading-relaxed text-[#8e765c]">
-                  SOURCE SCAN IS PRESERVED AS SUPPLIED. INTERACTIVE RECORDS AND PLANES USE THE DOCUMENTED APP DATA; THEY DO NOT REDRAW OR ALTER THIS PLATE.
-                </div>
-              </div>
-            </div>
+            <img src="${escapeHTML(referencePlate.src)}" alt="Original scanned reference for the ten-octave integrating-light diagram"
+              loading="eager" decoding="async" class="block max-h-[420px] w-full object-contain object-left-top" />
           </figure>` : ''}
       </div>`;
 
@@ -831,15 +831,6 @@ export function initPeriodicTable(options: PeriodicTableOptions) {
       const output = viewport.querySelector<HTMLOutputElement>('#pt-section-depth-value');
       if (output) output.value = `${state.sectionDepth}%`;
     });
-    viewport.querySelector<HTMLSelectElement>('#pt-section-reference')?.addEventListener('change', (event) => {
-      const plate = PERIODIC_ARCHIVAL_PLATES.find((entry) => entry.id === (event.currentTarget as HTMLSelectElement).value);
-      if (!plate) return;
-      state.referencePlateId = plate.id;
-      if (SECTION_VIEWS.some((view) => view.id === plate.view)) state.sectionView = plate.view as SectionView;
-      state.sectionEnabled = true;
-      applyCrossSection();
-      render();
-    });
     viewport.querySelector<HTMLButtonElement>('#pt-section-plane-toggle')?.addEventListener('click', (event) => {
       state.sectionEnabled = !state.sectionEnabled;
       applyCrossSection();
@@ -852,10 +843,6 @@ export function initPeriodicTable(options: PeriodicTableOptions) {
 
   function renderPlates() {
     viewport.innerHTML = `
-      <div class="mx-auto mb-3 max-w-[1400px] rounded-sm border border-[#d58546]/25 bg-black/70 p-3 mono text-[9px] leading-relaxed text-[#b99570]">
-        SOURCE SCANS ARE DISPLAYED UNCHANGED. SELECT <strong class="text-[#22ff88]">COMPARE LIVE</strong> TO OPEN THE CROSS-SECTION STUDIO WITH THAT CHART, ITS CAMERA PRESET, AND THE CURRENT ELEMENT OCTAVE.
-        Historical labels are presented as source material, not modern scientific consensus.
-      </div>
       <div class="mx-auto grid max-w-[1400px] grid-cols-1 gap-4 xl:grid-cols-2">
         ${PERIODIC_ARCHIVAL_PLATES.map((plate) => `
           <article class="periodic-surface flex flex-col gap-2.5 p-3">
@@ -864,10 +851,7 @@ export function initPeriodicTable(options: PeriodicTableOptions) {
                 <h3 class="condensed text-[18px] font-bold uppercase text-[#ffe7c2]">${escapeHTML(plate.title)}</h3>
                 <p class="mono text-[9px] text-[#a68256]">${escapeHTML(plate.subtitle)}</p>
               </div>
-              <div class="flex shrink-0 flex-col gap-1.5">
-                <button type="button" data-explore-plate="${escapeHTML(plate.id)}" class="pt-btn-prominent min-h-9 rounded-sm px-2.5 py-1 mono text-[8px] font-bold uppercase">COMPARE LIVE</button>
-                <button type="button" data-open-plate="${escapeHTML(plate.id)}" class="tac-btn chamfer-sm min-h-9 px-2.5 py-1 mono text-[8px] uppercase">FULL SCAN</button>
-              </div>
+              <button type="button" data-open-plate="${escapeHTML(plate.id)}" class="tac-btn chamfer-sm shrink-0 px-2.5 py-1 mono text-[9px] uppercase">FULLSCREEN</button>
             </div>
             <button type="button" data-open-plate="${escapeHTML(plate.id)}" aria-label="Open ${escapeHTML(plate.title)} in the archival lightbox" class="block cursor-zoom-in overflow-hidden border border-[#ff8c1a]/30 bg-black/80 p-1.5">
               <img src="${escapeHTML(plate.src)}" alt="${escapeHTML(plate.title)}" loading="lazy" decoding="async" class="mx-auto h-auto max-h-[540px] w-full object-contain" />
@@ -875,28 +859,171 @@ export function initPeriodicTable(options: PeriodicTableOptions) {
             <p class="text-[12px] leading-relaxed text-[#c9a77c]">${escapeHTML(plate.desc)}</p>
           </article>`).join('')}
       </div>`;
+  }
 
-    viewport.querySelectorAll<HTMLButtonElement>('[data-explore-plate]').forEach((button) => {
-      button.addEventListener('click', () => {
-        const plate = PERIODIC_ARCHIVAL_PLATES.find((entry) => entry.id === button.dataset.explorePlate);
-        if (!plate) return;
-        state.referencePlateId = plate.id;
-        if (SECTION_VIEWS.some((view) => view.id === plate.view)) state.sectionView = plate.view as SectionView;
-        state.sectionEnabled = true;
-        state.fullTableMode = false;
-        state.layout = 'sections';
-        options.selectModel('ten-octaves');
-        options.selectOctave(getSelectedElement().oct);
-        options.setSplitScene(state.open, {
-          fullTable: state.fullTableMode,
-          reversed: state.splitReversed,
-          panelWidth: state.splitPanelWidth,
-        });
-        updateLayoutButtons();
-        applyCrossSection();
-        render();
-      });
+  function renderReferenceViews() {
+    const view = INTERACTIVE_REFERENCE_VIEWS.find((entry) => entry.key === state.referenceViewKey);
+    const source = view && PERIODIC_REFERENCE_SOURCES.find((entry) => entry.id === view.sourceId);
+    if (!view || !source) {
+      viewport.innerHTML = '<p class="p-6 mono text-sm text-[#ff7770]">The selected interactive reference view is unavailable.</p>';
+      return;
+    }
+    const selected = getSelectedElement();
+    const mate = getMate(selected);
+    const waveIndex = Math.max(0, ELEMENTS.findIndex((element) => element.id === getWaveElement().id));
+    const diagram = renderInteractiveReferenceDiagram(view.key, ELEMENTS, {
+      selectedId: selected.id,
+      mateId: mate?.id,
+      waveId: getWaveElement().id,
+      matches: (element) => matchesFilter(element as PeriodicElement),
+      roleColors: ROLE_COLORS,
+      tonePhase,
+      amplitude: state.waveAmp,
+      sectionAxis: state.sectionAxis,
+      sectionDepth: state.sectionDepth,
+      sectionEnabled: state.sectionEnabled,
     });
+
+    if (viewport.dataset.renderedReferenceView === view.key && viewport.querySelector('#pt-reference-view-page')) {
+      const diagramMount = viewport.querySelector<HTMLElement>('#pt-reference-diagram-mount');
+      if (diagramMount) diagramMount.innerHTML = diagram;
+      syncReferenceStepPosition();
+      const selectedLabel = viewport.querySelector<HTMLElement>('#pt-reference-selected-record');
+      if (selectedLabel) selectedLabel.textContent = `${selected.name} // OCTAVE 0${selected.oct} // ${selected.tone}`;
+      const planeStatus = viewport.querySelector<HTMLElement>('#pt-reference-plane-status');
+      if (planeStatus) planeStatus.textContent = state.sectionEnabled
+        ? `${state.sectionAxis.toUpperCase()}-AXIS PLANE // ${state.sectionDepth}%`
+        : '3D CLIPPING PLANE OFF';
+      const depthOutput = viewport.querySelector<HTMLOutputElement>('#pt-reference-depth-value');
+      if (depthOutput) depthOutput.value = `${state.sectionDepth}%`;
+      const depthInput = viewport.querySelector<HTMLInputElement>('#pt-reference-depth');
+      if (depthInput && document.activeElement !== depthInput) depthInput.value = String(state.sectionDepth);
+      return;
+    }
+
+    viewport.dataset.renderedReferenceView = view.key;
+    viewport.innerHTML = `
+      <main id="pt-reference-view-page" class="reference-page mx-auto max-w-[1560px] space-y-3" data-reference-key="${view.key}">
+        <header class="reference-page-heading periodic-surface">
+          <div>
+            <div class="mono text-[9px] tracking-[0.18em] text-[#ff9b42]">LIVE RECORD ATLAS // FIVE SOURCE-LED VIEWS</div>
+            <h3 class="condensed mt-1 text-xl font-bold uppercase text-[#f2dfc5] sm:text-2xl">${escapeHTML(view.title)}</h3>
+            <p class="mt-1 max-w-[72ch] text-[11px] leading-relaxed text-[#b99570]">
+              Every view maps the same ${ELEMENTS.length} supplied records. Select a node to sync the inspector and 3D octave; use the source-order sweep, sound, phase, amplitude, and speed controls above.
+            </p>
+          </div>
+          <div class="reference-live-status mono">
+            <span id="pt-reference-step-position">RECORD ${String(waveIndex + 1).padStart(3, '0')} / ${ELEMENTS.length}</span>
+            <span id="pt-reference-sweep-status">${state.wavePlaying ? 'SOURCE-ORDER SWEEP ACTIVE' : 'SOURCE-ORDER SWEEP PAUSED'}</span>
+          </div>
+        </header>
+
+        <nav class="reference-view-tabs periodic-surface" role="tablist" aria-label="Interactive reference views">
+          ${INTERACTIVE_REFERENCE_VIEWS.map((entry) => `
+            <button type="button" role="tab" id="pt-reference-tab-${entry.key}" data-reference-view="${entry.key}"
+              aria-selected="${entry.key === view.key}" aria-controls="pt-reference-panel"
+              class="periodic-chip reference-view-tab" tabindex="${entry.key === view.key ? '0' : '-1'}">
+              <span>${escapeHTML(entry.label)}</span>
+              <small>${escapeHTML(entry.title)}</small>
+            </button>`).join('')}
+        </nav>
+
+        <section id="pt-reference-panel" role="tabpanel" aria-labelledby="pt-reference-tab-${view.key}" class="space-y-3">
+          <div class="grid items-start gap-3 2xl:grid-cols-[minmax(0,1.62fr)_minmax(320px,0.78fr)]">
+            <div class="space-y-3">
+              <section class="periodic-surface reference-stage" aria-label="${escapeHTML(view.title)} interactive element map">
+                <div class="reference-stage-heading">
+                  <div>
+                    <div class="mono text-[9px] tracking-widest text-[#ff9b42]">${escapeHTML(view.label)}</div>
+                    <p id="pt-reference-selected-record" class="mt-1 mono text-[10px] text-[#22ff88]" aria-live="polite">
+                      ${escapeHTML(selected.name)} // OCTAVE 0${selected.oct} // ${escapeHTML(selected.tone)}
+                    </p>
+                  </div>
+                  <div class="reference-stage-legend mono">
+                    <span><i class="role-dot role-inert"></i> INERT</span>
+                    <span><i class="role-dot role-genero"></i> CHARGING</span>
+                    <span><i class="role-dot role-lock"></i> LOCK</span>
+                    <span><i class="role-dot role-isotope"></i> ISOTOPE</span>
+                    <span><i class="role-dot role-radio"></i> DISCHARGING</span>
+                  </div>
+                </div>
+                <div id="pt-reference-diagram-mount">${diagram}</div>
+                <div class="reference-step-controls">
+                  <button type="button" data-reference-step="-1" class="periodic-chip min-h-10 rounded-sm px-3 mono text-[9px] uppercase" aria-label="Select previous record">← Previous</button>
+                  <div class="reference-step-center">
+                    <span id="pt-reference-step-position-secondary" class="mono text-[9px] text-[#c9a77c]">STEP ${String(waveIndex + 1).padStart(3, '0')} OF ${ELEMENTS.length}</span>
+                    <span id="pt-reference-plane-status" class="mono text-[8px] text-[#63e8ff]">
+                      ${state.sectionEnabled ? `${state.sectionAxis.toUpperCase()}-AXIS PLANE // ${state.sectionDepth}%` : '3D CLIPPING PLANE OFF'}
+                    </span>
+                  </div>
+                  <button type="button" data-reference-step="1" class="periodic-chip min-h-10 rounded-sm px-3 mono text-[9px] uppercase" aria-label="Select next record">Next →</button>
+                </div>
+              </section>
+
+              <section class="periodic-surface reference-controls" aria-label="3D camera and cross-section controls">
+                <div class="reference-controls-heading">
+                  <div>
+                    <h4 class="mono text-[9px] tracking-widest text-[#ff9b42]">LIVE 3D BRIDGE // CAMERA + SECTION</h4>
+                    <p class="mt-1 mono text-[8px] text-[#8e765c]">These controls update the active 3D spiral and the diagram plane.</p>
+                  </div>
+                  <button type="button" id="pt-reference-plane-toggle" data-reference-plane-toggle aria-pressed="${state.sectionEnabled}"
+                    class="periodic-chip min-h-9 rounded-sm px-3 mono text-[9px] uppercase">
+                    PLANE ${state.sectionEnabled ? 'ON' : 'OFF'}
+                  </button>
+                </div>
+                <div class="reference-projections" role="group" aria-label="Choose the linked 3D camera projection">
+                  ${SECTION_VIEWS.map(({ id, label }) => `
+                    <button type="button" data-reference-projection="${id}" aria-pressed="${state.sectionView === id}"
+                      class="periodic-chip min-h-9 rounded-sm px-2 py-1 text-left mono text-[8px] uppercase">${escapeHTML(label)}</button>`).join('')}
+                </div>
+                <div class="reference-section-controls">
+                  <div class="flex flex-wrap items-center gap-1" role="group" aria-label="Choose the cross-section plane axis">
+                    <span class="mr-1 mono text-[8px] text-[#b99570]">NORMAL</span>
+                    ${SECTION_AXES.map((axis) => `
+                      <button type="button" data-reference-axis="${axis}" aria-pressed="${state.sectionAxis === axis}"
+                        class="periodic-chip min-h-9 min-w-12 rounded-sm px-2 mono text-[9px] uppercase">${axis}-AXIS</button>`).join('')}
+                  </div>
+                  <label class="reference-depth-control">
+                    <span class="mono text-[8px] text-[#b99570]">PLANE DEPTH</span>
+                    <input id="pt-reference-depth" type="range" min="-100" max="100" step="1" value="${state.sectionDepth}"
+                      aria-label="Live 3D cross-section depth" class="w-full accent-[#00e5ff]" />
+                    <output id="pt-reference-depth-value" for="pt-reference-depth" class="mono text-[9px] text-[#63e8ff]">${state.sectionDepth}%</output>
+                  </label>
+                </div>
+              </section>
+            </div>
+
+            <aside class="reference-source-column space-y-3" aria-label="Original source and mapping notes">
+              <figure class="periodic-surface reference-source-card">
+                <figcaption class="reference-source-heading">
+                  <span class="mono text-[9px] tracking-widest text-[#ff9b42]">UNCHANGED SOURCE SCAN</span>
+                  <button type="button" data-open-plate="${escapeHTML(source.id)}" class="periodic-chip min-h-9 rounded-sm px-2.5 mono text-[8px] uppercase">Open full scan</button>
+                </figcaption>
+                <button type="button" data-open-plate="${escapeHTML(source.id)}" aria-label="Open original source scan: ${escapeHTML(source.title)}"
+                  class="reference-source-image-button">
+                  <img id="pt-reference-source-image" src="${escapeHTML(source.src)}" alt="${escapeHTML(source.title)} — original supplied scan, shown without geometry edits"
+                    loading="eager" decoding="async" class="reference-source-image" />
+                </button>
+                <div class="reference-source-copy">
+                  <div class="mono text-[8px] tracking-widest text-[#ff9b42]">${escapeHTML(source.num)} // ${escapeHTML(source.year)}</div>
+                  <h4 class="condensed mt-1 text-lg font-bold uppercase text-[#f2dfc5]">${escapeHTML(source.title)}</h4>
+                  <p class="mt-1 mono text-[9px] text-[#00e5ff]">${escapeHTML(source.subtitle)}</p>
+                  <p class="mt-2 text-[11px] leading-relaxed text-[#c9a77c]">${escapeHTML(source.desc)}</p>
+                </div>
+              </figure>
+              <section class="periodic-surface reference-method-card">
+                <h4 class="mono text-[9px] tracking-widest text-[#ff9b42]">HOW THIS VIEW IS MAPPED</h4>
+                <p class="mt-2 text-[11px] leading-relaxed text-[#f2dfc5]">${escapeHTML(view.method)}</p>
+                <p class="mt-2 border-t border-[#d58546]/20 pt-2 mono text-[8px] leading-relaxed text-[#9f8265]">
+                  The diagram is a new interactive index of the supplied dataset. It does not alter the scan, establish the historical claims as modern science, or infer values absent from the source records.
+                </p>
+              </section>
+            </aside>
+          </div>
+        </section>
+      </main>`;
+
+    syncReferenceStepPosition();
   }
 
   function renderInspector() {
@@ -1095,6 +1222,7 @@ export function initPeriodicTable(options: PeriodicTableOptions) {
     }
     const previous = state.lastHitId;
     if (previous === current.id) return;
+    syncReferenceStepPosition();
     if (previous) {
       viewport.querySelectorAll<HTMLElement | SVGGElement>('[data-element-id]').forEach((node) => {
         if (node.dataset.elementId === previous) node.classList.remove('is-wave-hit');
@@ -1247,11 +1375,20 @@ export function initPeriodicTable(options: PeriodicTableOptions) {
   mount.querySelectorAll<HTMLButtonElement>('[data-layout]').forEach((button) => {
     button.addEventListener('click', () => {
       if (button.dataset.layout !== 'wave' && button.dataset.layout !== 'matrix'
-        && button.dataset.layout !== 'sections' && button.dataset.layout !== 'plates') return;
-      state.layout = button.dataset.layout;
+        && button.dataset.layout !== 'sections' && button.dataset.layout !== 'plates'
+        && button.dataset.layout !== 'references') return;
+      state.layout = button.dataset.layout as LayoutKey;
       updateLayoutButtons();
       if (state.layout === 'sections') {
         state.sectionEnabled = true;
+        applyCrossSection();
+      }
+      if (state.layout === 'references') {
+        const reference = INTERACTIVE_REFERENCE_VIEWS.find((entry) => entry.key === state.referenceViewKey);
+        if (!reference) throw new Error(`Unknown interactive reference view: ${state.referenceViewKey}`);
+        state.sectionView = reference.cameraView;
+        options.selectModel('ten-octaves');
+        options.selectOctave(getSelectedElement().oct);
         applyCrossSection();
       }
       render();
@@ -1282,6 +1419,7 @@ export function initPeriodicTable(options: PeriodicTableOptions) {
     if (nextPlaying && state.chimeEnabled && !audioContext) setChimeEnabled(false);
     state.wavePlaying = nextPlaying;
     (event.currentTarget as HTMLButtonElement).setAttribute('aria-pressed', String(state.wavePlaying));
+    syncReferenceStepPosition();
     const icon = mount.querySelector<HTMLElement>('#pt-play-icon');
     const label = mount.querySelector<HTMLElement>('#pt-play-label');
     if (icon) icon.dataset.lucide = state.wavePlaying ? 'pause' : 'play';
@@ -1355,6 +1493,73 @@ export function initPeriodicTable(options: PeriodicTableOptions) {
 
   viewport.addEventListener('click', (event) => {
     const target = event.target instanceof Element ? event.target : null;
+    const referenceTab = target?.closest<HTMLButtonElement>('[data-reference-view]');
+    if (referenceTab?.dataset.referenceView) {
+      const view = INTERACTIVE_REFERENCE_VIEWS.find((entry) => entry.key === referenceTab.dataset.referenceView);
+      if (!view) return;
+      state.referenceViewKey = view.key;
+      state.sectionView = view.cameraView;
+      options.selectModel('ten-octaves');
+      options.selectOctave(getSelectedElement().oct);
+      applyCrossSection();
+      render();
+      viewport.querySelector<HTMLButtonElement>(`[data-reference-view="${view.key}"]`)?.focus();
+      return;
+    }
+    const stepButton = target?.closest<HTMLButtonElement>('[data-reference-step]');
+    if (stepButton) {
+      const step = Number(stepButton.dataset.referenceStep);
+      if (step !== -1 && step !== 1) return;
+      const baseId = state.wavePlaying ? getWaveElement().id : state.selectedId;
+      const currentIndex = ELEMENTS.findIndex((element) => element.id === baseId);
+      const nextIndex = (currentIndex + step + ELEMENTS.length) % ELEMENTS.length;
+      const next = ELEMENTS[nextIndex];
+      state.wavePhase = Math.min(99.8, ((nextIndex + 0.5) / ELEMENTS.length) * 100);
+      phaseInput.value = String(state.wavePhase);
+      phaseReadout.value = `${state.wavePhase.toFixed(1)}%`;
+      state.wavePlaying = false;
+      selectElement(next.id);
+      return;
+    }
+    const projectionButton = target?.closest<HTMLButtonElement>('[data-reference-projection]');
+    if (projectionButton?.dataset.referenceProjection) {
+      const projection = projectionButton.dataset.referenceProjection as SectionView;
+      if (!SECTION_VIEWS.some((entry) => entry.id === projection)) return;
+      state.sectionView = projection;
+      if (projection === 'slice') state.sectionEnabled = true;
+      applyCrossSection();
+      viewport.querySelectorAll<HTMLButtonElement>('[data-reference-projection]').forEach((entry) => {
+        entry.setAttribute('aria-pressed', String(entry === projectionButton));
+      });
+      const toggle = viewport.querySelector<HTMLButtonElement>('#pt-reference-plane-toggle');
+      if (toggle) {
+        toggle.setAttribute('aria-pressed', String(state.sectionEnabled));
+        toggle.textContent = `PLANE ${state.sectionEnabled ? 'ON' : 'OFF'}`;
+      }
+      renderReferenceViews();
+      return;
+    }
+    const axisButton = target?.closest<HTMLButtonElement>('[data-reference-axis]');
+    if (axisButton?.dataset.referenceAxis) {
+      const axis = axisButton.dataset.referenceAxis as SectionAxis;
+      if (!SECTION_AXES.includes(axis)) return;
+      state.sectionAxis = axis;
+      applyCrossSection();
+      viewport.querySelectorAll<HTMLButtonElement>('[data-reference-axis]').forEach((entry) => {
+        entry.setAttribute('aria-pressed', String(entry === axisButton));
+      });
+      renderReferenceViews();
+      return;
+    }
+    const planeToggle = target?.closest<HTMLButtonElement>('[data-reference-plane-toggle]');
+    if (planeToggle) {
+      state.sectionEnabled = !state.sectionEnabled;
+      applyCrossSection();
+      planeToggle.setAttribute('aria-pressed', String(state.sectionEnabled));
+      planeToggle.textContent = `PLANE ${state.sectionEnabled ? 'ON' : 'OFF'}`;
+      renderReferenceViews();
+      return;
+    }
     const elementButton = target?.closest<HTMLElement>('[data-element-id]');
     if (elementButton?.dataset.elementId) {
       selectElement(elementButton.dataset.elementId);
@@ -1362,6 +1567,17 @@ export function initPeriodicTable(options: PeriodicTableOptions) {
     }
     const plateButton = target?.closest<HTMLElement>('[data-open-plate]');
     if (plateButton?.dataset.openPlate) options.openPlate(plateButton.dataset.openPlate);
+  });
+  viewport.addEventListener('input', (event) => {
+    const input = event.target instanceof HTMLInputElement ? event.target : null;
+    if (input?.id !== 'pt-reference-depth') return;
+    const depth = Number(input.value);
+    if (!Number.isFinite(depth)) return;
+    state.sectionDepth = Math.max(-100, Math.min(100, depth));
+    applyCrossSection();
+    const output = viewport.querySelector<HTMLOutputElement>('#pt-reference-depth-value');
+    if (output) output.value = `${state.sectionDepth}%`;
+    renderReferenceViews();
   });
   inspector.addEventListener('click', (event) => {
     const target = event.target instanceof Element ? event.target : null;
@@ -1384,6 +1600,21 @@ export function initPeriodicTable(options: PeriodicTableOptions) {
 
   dialog.addEventListener('keydown', (event) => {
     const target = event.target instanceof Element ? event.target : null;
+    const referenceTab = target?.closest<HTMLButtonElement>('[data-reference-view]');
+    if (referenceTab && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
+      const tabs = [...viewport.querySelectorAll<HTMLButtonElement>('[data-reference-view]')];
+      const currentIndex = tabs.indexOf(referenceTab);
+      if (currentIndex >= 0 && tabs.length > 0) {
+        const nextIndex = event.key === 'Home'
+          ? 0
+          : event.key === 'End'
+            ? tabs.length - 1
+            : (currentIndex + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+        event.preventDefault();
+        tabs[nextIndex].click();
+      }
+      return;
+    }
     const node = target?.closest<SVGGElement>('.periodic-node');
     if (node && ['ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown', 'Home', 'End'].includes(event.key)) {
       const nodes = [...dialog.querySelectorAll<SVGGElement>('.periodic-node')];

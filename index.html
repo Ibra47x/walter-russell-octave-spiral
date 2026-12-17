@@ -610,7 +610,7 @@
       Activity, ArrowLeft, Atom, Box, Camera, Crosshair, Database, Music, Pause, Play, Search,
       Volume2, VolumeX, X, createIcons
     } from "lucide";
-    import { initPeriodicTable, PERIODIC_ARCHIVAL_PLATES } from "./src/periodic-table";
+    import { initPeriodicTable, PERIODIC_ARCHIVAL_PLATES, PERIODIC_REFERENCE_SOURCES } from "./src/periodic-table";
     import "./src/periodic-table.css";
 
     const iconSet = { Activity, ArrowLeft, Atom, Box, Camera, Crosshair, Database, Music, Pause, Play, Search, Volume2, VolumeX, X };
@@ -661,7 +661,7 @@
       { id: "plate-5", num: "PLATE-05", title: "Constitution of Matter (Number)", year: "ARCHIVAL STUDY // WALTER RUSSELL", subtitle: "Twin Clockwise & Anti-Clockwise Vortices · North–South Gravity", model: "twin-vortices", view: "vortex", src: "./plates/plate-5.jpg", desc: "Illustrates dual counter-rotating vortices (Clockwise vs. Anti-Clockwise) painted in concentric teal and rose octave rings, linked by arched North–South gravity shafts converging at the N–N apex and radiating outward to the S–S equilibrium wings." }
     ];
 
-    const ALL_ARCHIVAL_PLATES = [...ARCHIVAL_PLATES, ...PERIODIC_ARCHIVAL_PLATES];
+    const ALL_ARCHIVAL_PLATES = [...ARCHIVAL_PLATES, ...PERIODIC_ARCHIVAL_PLATES, ...PERIODIC_REFERENCE_SOURCES];
 
     /* =========================================================================
        STATE
